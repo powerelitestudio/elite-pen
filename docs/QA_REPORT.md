@@ -21,6 +21,13 @@ Validación local: 2026-12-21 (America/Bogota).
   también en Windows PowerShell 5.1; el segundo usa la posición actual de Configuración.
 - Actualización instalada por respaldo y reemplazo del ejecutable: hash igual al build,
   datos intactos durante el reemplazo y 153 claves de preferencias sin cambios al iniciar.
+- Portable e instalador generados con `build-release-assets.ps1` desde el ejecutable
+  probado. Portable: hashes internos, inicio y cierre correctos. Instalador (Inno Setup
+  6.7.3): instalación aislada, licencias, interfaz completa y desinstalación aprobadas.
+- Limitación conocida: `installer-smoke-test.ps1` comparte identidad con una instalación
+  real y elimina sus accesos directos y su registro de desinstalación. Respáldalos antes
+  de ejecutarlo; en esta validación se restauraron.
+- Configuración > Ayuda revisada: versión 2.20.0 y acción de código fuente visibles.
 - Pendiente: lápiz físico XP-Pen con las figuras nuevas.
 - Evidencia y respaldos privados en `artifacts/figures-2.20.0/`, excluidos de Git.
 

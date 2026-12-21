@@ -190,15 +190,15 @@ La compatibilidad de grabación mantiene la ruta DWM existente cuando OBS está 
 Los paquetes oficiales listos para usar se publican en
 [GitHub Releases](https://github.com/powerelitestudio/elite-pen/releases):
 
-La distribución publicada que se enlaza a continuación es 2.10.3. Las figuras,
-símbolos y tamaños nuevos, emojis, Zoom de enfoque y pizarra editable están en el
-código 2.20.0 y pueden compilarse con los scripts del repositorio.
+La distribución publicada es 2.20.0. Reúne todo lo añadido desde 2.10.3: figuras,
+símbolos y tamaños nuevos, emojis, Zoom de enfoque, pizarra editable y colores
+personalizados. Las novedades están en el [historial de cambios](CHANGELOG.md).
 
-- [Descargar portable 2.10.3](https://github.com/powerelitestudio/elite-pen/releases/download/v2.10.3/Elite.Pen.Portable.2.10.3.zip):
+- [Descargar portable 2.20.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.20.0/Elite.Pen.Portable.2.20.0.zip):
   descomprime la carpeta y ejecuta `Elite Pen.exe`.
-- [Descargar instalador 2.10.3](https://github.com/powerelitestudio/elite-pen/releases/download/v2.10.3/Elite.Pen.Setup.2.10.3.exe):
+- [Descargar instalador 2.20.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.20.0/Elite.Pen.Setup.2.20.0.exe):
   instala por usuario, sin privilegios de administrador.
-- [Hashes SHA-256 de 2.10.3](https://github.com/powerelitestudio/elite-pen/releases/download/v2.10.3/SHA256SUMS.txt).
+- [Hashes SHA-256 de 2.20.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.20.0/SHA256SUMS.txt).
 
 Windows puede mostrar una advertencia de SmartScreen mientras los binarios no estén
 firmados digitalmente. Verifica siempre que la descarga provenga del repositorio

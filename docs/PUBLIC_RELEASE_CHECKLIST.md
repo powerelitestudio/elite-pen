@@ -3,19 +3,16 @@
 Desarrollo 2.20.0 (21 de diciembre de 2026): Triángulo, Cuadrado, Heptágono,
 Octágono y Flecha curva cóncava hacia abajo. Reúne además lo añadido desde 2.10.3:
 pizarra editable, Zoom de enfoque, emojis, colores personalizados y cuentagotas.
-La publicación histórica descrita a continuación corresponde a 2.10.3; actualizar
-el código y generar paquetes locales no cambia por sí solo esa Release pública.
+Las versiones 2.11.0 a 2.19.1 se integraron en el código sin Release propia.
 
-Última actualización: 24 de septiembre de 2026. Elite Pen se mantiene en el repositorio
-público <https://github.com/powerelitestudio/elite-pen>. La versión 2.10.3 continúa
+Última actualización: 21 de diciembre de 2026. Elite Pen se mantiene en el repositorio
+público <https://github.com/powerelitestudio/elite-pen>. La versión 2.20.0 continúa
 el modelo íntegramente abierto bajo Apache License 2.0 inaugurado por 2.7.1; la
 licencia source-available de 2.7.0 solo conserva valor histórico para aquel tag y
 sus paquetes.
 
-La edición 2.10.3 incorpora Ctrl+Z y Ctrl+Y contextuales para deshacer y rehacer
-anotaciones sin interferir con otras aplicaciones en modo Cursor o Mano.
 Sus notas, portable, instalador y manifiesto de integridad se reúnen en
-[Release v2.10.3](https://github.com/powerelitestudio/elite-pen/releases/tag/v2.10.3).
+[Release v2.20.0](https://github.com/powerelitestudio/elite-pen/releases/tag/v2.20.0).
 La cobertura y sus límites están documentados en [QA_REPORT.md](QA_REPORT.md).
 
 ## Repositorio y gobierno
