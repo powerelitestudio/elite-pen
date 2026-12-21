@@ -1,18 +1,21 @@
 # Publicación abierta de Elite Pen
 
+Desarrollo 2.21.0 (21 de diciembre de 2026): fila de figuras con acceso directo en la
+caja de herramientas de Board.
+
 Desarrollo 2.20.0 (21 de diciembre de 2026): Triángulo, Cuadrado, Heptágono,
 Octágono y Flecha curva cóncava hacia abajo. Reúne además lo añadido desde 2.10.3:
 pizarra editable, Zoom de enfoque, emojis, colores personalizados y cuentagotas.
 Las versiones 2.11.0 a 2.19.1 se integraron en el código sin Release propia.
 
 Última actualización: 21 de diciembre de 2026. Elite Pen se mantiene en el repositorio
-público <https://github.com/powerelitestudio/elite-pen>. La versión 2.20.0 continúa
+público <https://github.com/powerelitestudio/elite-pen>. La versión 2.21.0 continúa
 el modelo íntegramente abierto bajo Apache License 2.0 inaugurado por 2.7.1; la
 licencia source-available de 2.7.0 solo conserva valor histórico para aquel tag y
 sus paquetes.
 
 Sus notas, portable, instalador y manifiesto de integridad se reúnen en
-[Release v2.20.0](https://github.com/powerelitestudio/elite-pen/releases/tag/v2.20.0).
+[Release v2.21.0](https://github.com/powerelitestudio/elite-pen/releases/tag/v2.21.0).
 La cobertura y sus límites están documentados en [QA_REPORT.md](QA_REPORT.md).
 
 ## Repositorio y gobierno

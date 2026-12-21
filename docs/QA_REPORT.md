@@ -10,9 +10,16 @@ Validación local: 2026-12-21 (America/Bogota).
 - Las capturas de esa prueba usan `PrintWindow`: solo incluyen la ventana de Elite Pen,
   nunca otras aplicaciones que la cubran.
 - Panel revisado en claro y oscuro al 100 %.
-- Sin ejecutar en esta versión: `board-smoke-test.ps1` y `ui-smoke-test.ps1`, que mueven el
-  puntero y envían teclas reales, y lápiz físico XP-Pen.
-- Sin instalar ni publicar.
+- `board-smoke-test.ps1`: 88 comprobaciones con puntero y teclas reales. El script lleva
+  ahora marca UTF-8 para funcionar también en Windows PowerShell 5.1.
+- Interfaz completa y presupuestos de rendimiento gráfico aprobados. Transparencia:
+  geometría y texto en línea aprobados; muestreo óptico de la paleta no disponible.
+- Portable e instalador (Inno Setup 6.7.3) generados desde el mismo ejecutable probado.
+  Instalación aislada, licencias, interfaz y desinstalación aprobadas.
+- Actualización instalada por respaldo y reemplazo del ejecutable: hash igual al build y
+  158 claves de preferencias y pizarras sin cambios.
+- Pendiente: lápiz físico XP-Pen con la fila nueva.
+- Evidencia y respaldos privados en `artifacts/figures-2.21.0/`, excluidos de Git.
 
 ## Figuras nuevas y curva cóncava hacia abajo — 2.20.0
 
