@@ -1,9 +1,8 @@
 # Publicación abierta de Elite Pen
 
-Desarrollo 2.17.2 (21 de octubre de 2026): Pizarra editable con panel flotante
-de iconos, colores y grosores, fijación y escala hasta 300 %. Incluye presión,
-capturas, selección, guardado y recuperación local. Conserva Zoom de enfoque,
-emojis, favoritos y paneles independientes ampliables hasta el 300 %.
+Desarrollo 2.20.0 (21 de diciembre de 2026): Triángulo, Cuadrado, Heptágono,
+Octágono y Flecha curva cóncava hacia abajo. Reúne además lo añadido desde 2.10.3:
+pizarra editable, Zoom de enfoque, emojis, colores personalizados y cuentagotas.
 La publicación histórica descrita a continuación corresponde a 2.10.3; actualizar
 el código y generar paquetes locales no cambia por sí solo esa Release pública.
 

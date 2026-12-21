@@ -6,14 +6,23 @@ Validación local: 2026-12-21 (America/Bogota).
 
 - Release compilada sin errores ni advertencias. Núcleo, preferencias, rendimiento CPU,
   reconocimiento local, cuentagotas y 431 comprobaciones de Board aprobados.
-- `scripts/figures-smoke-test.ps1`: 74 comprobaciones sobre una copia aislada en modo
+- `scripts/figures-smoke-test.ps1`: 160 comprobaciones sobre una copia aislada en modo
   Lineal. Cada una de las 16 figuras se elige en el panel, se dibuja y se deshace en el
-  escritorio, y se dibuja en Board; guardar y reabrir conserva las 16. Mide en el PNG
-  exportado los lados del cuadrado y el sentido de cada flecha curva.
-- Capturas del panel y de Board revisadas. No mueve el puntero ni registra atajos.
-- Sin ejecutar: `ui-smoke-test.ps1` completo (actualizado a la nueva cuadrícula; mueve el
-  puntero y envía teclas reales), figuras nuevas dentro del zoom y lápiz físico XP-Pen.
-- Sin instalar ni publicar: no se generaron portable ni instalador de esta versión.
+  escritorio y en el zoom editable; también se dibuja en las pizarras blanca y negra y en
+  Board. Guardar y reabrir conserva las 16. Mide en el PNG exportado los lados del
+  cuadrado y el sentido de cada flecha curva. No mueve el puntero ni registra atajos.
+- Interfaz completa aprobada, incluidas las cuatro filas del panel Figuras y F13–F24.
+  Requiere cerrar la app instalada si usa esas teclas.
+- 5.000 trazos, 240 cuadros: caché 1,038 ms, vivo 1,085 ms y navegación editable
+  0,104 ms de media. Todos los presupuestos de rendimiento aprobados.
+- Transparencia: geometría en los seis tamaños y texto en línea aprobados. El muestreo
+  óptico de la paleta no estuvo disponible en esta sesión de Windows.
+- Los scripts de rendimiento y transparencia llevan ahora marca UTF-8 para funcionar
+  también en Windows PowerShell 5.1; el segundo usa la posición actual de Configuración.
+- Actualización instalada por respaldo y reemplazo del ejecutable: hash igual al build,
+  datos intactos durante el reemplazo y 153 claves de preferencias sin cambios al iniciar.
+- Pendiente: lápiz físico XP-Pen con las figuras nuevas.
+- Evidencia y respaldos privados en `artifacts/figures-2.20.0/`, excluidos de Git.
 
 ## Cuentagotas y tema rápido de Board — 2.19.1
 

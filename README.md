@@ -190,8 +190,9 @@ La compatibilidad de grabación mantiene la ruta DWM existente cuando OBS está 
 Los paquetes oficiales listos para usar se publican en
 [GitHub Releases](https://github.com/powerelitestudio/elite-pen/releases):
 
-La distribución publicada que se enlaza a continuación es 2.10.3. Los símbolos y
-tamaños nuevos, emojis, Zoom de enfoque y pizarra editable están en el código 2.20.0 y pueden compilarse con los scripts del repositorio.
+La distribución publicada que se enlaza a continuación es 2.10.3. Las figuras,
+símbolos y tamaños nuevos, emojis, Zoom de enfoque y pizarra editable están en el
+código 2.20.0 y pueden compilarse con los scripts del repositorio.
 
 - [Descargar portable 2.10.3](https://github.com/powerelitestudio/elite-pen/releases/download/v2.10.3/Elite.Pen.Portable.2.10.3.zip):
   descomprime la carpeta y ejecuta `Elite Pen.exe`.

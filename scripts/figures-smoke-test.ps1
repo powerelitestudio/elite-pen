@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param([string]$ExecutablePath)
-# Checks every figure in the desktop panel and in Board on an isolated copy. It only
+# Checks every figure on the desktop, quick boards, zoom and Board with an isolated copy. It only
 # sends window messages: it never moves the pointer, types or registers global keys.
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -67,6 +67,11 @@ function Send([IntPtr]$Window, [uint32]$Message, [long]$W = 0, [long]$L = 0) {
     return $result.ToInt64()
 }
 function Position([int]$X, [int]$Y) { return ($Y -shl 16) -bor ($X -band 0xffff) }
+function Drag-Figure([IntPtr]$Window) {
+    $null = Send $Window 0x0201 1 (Position 300 300)
+    $null = Send $Window 0x0200 1 (Position 420 360)
+    $null = Send $Window 0x0202 0 (Position 420 360)
+}
 function Qa([int]$Offset, [long]$W = 0, [int]$X = 0, [int]$Y = 0) { return Send $board (0x80C8 + $Offset) $W (Position $X $Y) }
 # Bounding box of the red ink in the exported board view.
 function Red-Box {
@@ -120,13 +125,45 @@ try {
         $null = Send $panel 0x0201 1 $cell; $null = Send $panel 0x0202 0 $cell
         Check ((Send $palette 0x805A) -eq $figure[0]) "Panel cell selects figure $($figure[0])"
         $before = Send $palette 0x805E
-        $null = Send $overlay 0x0201 1 (Position 300 300)
-        $null = Send $overlay 0x0200 1 (Position 420 360)
-        $null = Send $overlay 0x0202 0 (Position 420 360)
+        Drag-Figure $overlay
         Check ((Send $palette 0x805E) -eq ($before + 1)) "Desktop draws figure $($figure[0])"
         $null = Send $palette 0x0312 4
         Check ((Send $palette 0x805E) -eq $before) "Desktop undoes figure $($figure[0])"
     }
+
+    # Quick white and black boards, then editable zoom, share the desktop figures.
+    foreach ($mode in @(@(3, 1), @(8, 2))) {
+        $null = Send $palette 0x0312 $mode[0]
+        Check ((Send $palette 0x8063) -eq $mode[1]) "Quick board mode $($mode[1]) opens"
+        foreach ($figure in $figures) {
+            $null = Send $palette 0x0312 $figure[3]
+            $before = Send $palette 0x805E
+            Drag-Figure $overlay
+            Check ((Send $palette 0x805E) -eq ($before + 1)) "Quick board $($mode[1]) draws figure $($figure[0])"
+            $null = Send $palette 0x0312 4
+        }
+        $null = Send $palette 0x0312 $mode[0]
+        Check ((Send $palette 0x8063) -eq 0) "Quick board mode $($mode[1]) closes"
+    }
+    $null = Send $palette 0x0312 7
+    $zoom = Find 'ElitePen.Zoom'
+    Start-Sleep -Milliseconds 900
+    $null = Send $zoom 0x8074 2
+    $zoomInk = Find 'ElitePen.ZoomInk'
+    for ($n = 0; $n -lt 60 -and -not [FiguresNative]::IsWindowVisible($zoomInk); $n++) { Start-Sleep -Milliseconds 50 }
+    Check ([FiguresNative]::IsWindowVisible($zoomInk)) 'Editable zoom accepts annotations'
+    foreach ($figure in $figures) {
+        $null = Send $palette 0x0312 $figure[3]
+        Check ((Send $palette 0x805A) -eq $figure[0]) "Zoom selects figure $($figure[0])"
+        $before = Send $zoom 0x8073
+        Drag-Figure $zoomInk
+        Check ((Send $zoom 0x8073) -eq ($before + 1)) "Zoom draws figure $($figure[0])"
+        $null = Send $palette 0x0312 4
+        Check ((Send $zoom 0x8073) -eq $before) "Zoom undoes figure $($figure[0])"
+    }
+    $null = Send $palette 0x0312 7
+    for ($n = 0; $n -lt 60 -and [FiguresNative]::IsWindowVisible($zoom); $n++) { Start-Sleep -Milliseconds 50 }
+    Check (-not [FiguresNative]::IsWindowVisible($zoom)) 'Zoom closes after drawing figures'
 
     $null = Send $palette 0x0312 70
     $board = Find 'ElitePenBoardWindow'
