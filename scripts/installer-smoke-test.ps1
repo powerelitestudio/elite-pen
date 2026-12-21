@@ -13,9 +13,55 @@ if (-not $resolvedTarget.StartsWith($resolvedRepo, [StringComparison]::OrdinalIg
     throw "Unsafe installer test target: $resolvedTarget"
 }
 if (-not (Test-Path -LiteralPath $installer)) { throw "Missing installer: $installer" }
+if (Get-Process -Name 'Elite Pen' -ErrorAction SilentlyContinue) {
+    throw 'Close Elite Pen before running the installer smoke test.'
+}
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $log) | Out-Null
 if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Force }
+
+# The installer keeps its real AppId, so this test would replace and then remove the
+# shortcuts and uninstall entry of a copy already installed for the current user.
+$uninstallKey = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A6182B1A-4B96-4E6C-AE4F-C3B56D952CEE}_is1'
+$backup = Join-Path $repoRoot ('artifacts\qa\installer-backup-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $backup | Out-Null
+$shortcuts = @(
+    (Join-Path ([Environment]::GetFolderPath('Programs')) 'Power Elite Studio\Elite Pen.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Elite Pen.lnk')
+)
+for ($index = 0; $index -lt $shortcuts.Count; $index++) {
+    if (Test-Path -LiteralPath $shortcuts[$index]) {
+        Copy-Item -LiteralPath $shortcuts[$index] -Destination (Join-Path $backup "$index.lnk")
+    }
+}
+
+function Invoke-Reg([string]$Arguments) {
+    # reg.exe reports success on stderr, which Windows PowerShell 5.1 treats as an error.
+    $reg = Start-Process -FilePath 'reg.exe' -ArgumentList $Arguments -PassThru -Wait -WindowStyle Hidden
+    if ($reg.ExitCode -ne 0) { throw "reg.exe failed with $($reg.ExitCode): $Arguments" }
+}
+
+function Restore-ExistingInstallation {
+    for ($index = 0; $index -lt $shortcuts.Count; $index++) {
+        $saved = Join-Path $backup "$index.lnk"
+        if (-not (Test-Path -LiteralPath $saved)) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $shortcuts[$index]) | Out-Null
+        Copy-Item -LiteralPath $saved -Destination $shortcuts[$index] -Force
+    }
+    if ($hadUninstallKey) {
+        if (Test-Path -LiteralPath "Registry::$uninstallKey") { Invoke-Reg "delete `"$uninstallKey`" /f" }
+        Invoke-Reg "import `"$backup\uninstall.reg`""
+        Invoke-Reg "export `"$uninstallKey`" `"$backup\restored.reg`" /y"
+        if ((Get-FileHash -LiteralPath "$backup\uninstall.reg").Hash -ne
+            (Get-FileHash -LiteralPath "$backup\restored.reg").Hash) {
+            throw "The uninstall entry was not restored. Its copy is in $backup"
+        }
+    }
+    Remove-Item -LiteralPath $backup -Recurse -Force
+}
+
+$hadUninstallKey = Test-Path -LiteralPath "Registry::$uninstallKey"
+if ($hadUninstallKey) { Invoke-Reg "export `"$uninstallKey`" `"$backup\uninstall.reg`" /y" }
 
 try {
     $installArguments = @(
@@ -98,9 +144,13 @@ try {
         }
     }
 } finally {
-    if (Test-Path -LiteralPath $target) {
-        Start-Sleep -Milliseconds 500
-        Remove-Item -LiteralPath $target -Recurse -Force
+    try {
+        if (Test-Path -LiteralPath $target) {
+            Start-Sleep -Milliseconds 500
+            Remove-Item -LiteralPath $target -Recurse -Force
+        }
+    } finally {
+        Restore-ExistingInstallation
     }
 }
 

@@ -24,9 +24,9 @@ Validación local: 2026-12-21 (America/Bogota).
 - Portable e instalador generados con `build-release-assets.ps1` desde el ejecutable
   probado. Portable: hashes internos, inicio y cierre correctos. Instalador (Inno Setup
   6.7.3): instalación aislada, licencias, interfaz completa y desinstalación aprobadas.
-- Limitación conocida: `installer-smoke-test.ps1` comparte identidad con una instalación
-  real y elimina sus accesos directos y su registro de desinstalación. Respáldalos antes
-  de ejecutarlo; en esta validación se restauraron.
+- `installer-smoke-test.ps1` comparte identidad con una instalación real. Desde el commit
+  posterior a v2.20.0 respalda y restaura sus accesos directos y su registro de
+  desinstalación, y exige cerrar antes la app. Comprobado con Elite Pen instalado.
 - Configuración > Ayuda revisada: versión 2.20.0 y acción de código fuente visibles.
 - Pendiente: lápiz físico XP-Pen con las figuras nuevas.
 - Evidencia y respaldos privados en `artifacts/figures-2.20.0/`, excluidos de Git.
