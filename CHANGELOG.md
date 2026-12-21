@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.21.0 — 2026-12-21
+
+- Nueva fila de figuras en la caja de herramientas de Board, debajo de Rectángulo, Elipse, Flecha y Línea: Triángulo, Hexágono, Heptágono, Octágono, Curva arriba y Curva abajo. Un solo clic, sin abrir el menú Figuras.
+- Las demás herramientas conservan su orden. Las columnas se adaptan y el panel se desplaza con la rueda como antes, hasta el 300 %.
+
 ## 2.20.0 — 2026-12-21
 
 - Figuras nuevas: Triángulo, Cuadrado, Heptágono y Octágono. Cuadrado conserva sus lados iguales sin mantener Shift. Disponibles en el escritorio, las pizarras rápidas, el zoom y Board, tanto en modo Paleta como Lineal.

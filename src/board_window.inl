@@ -5,6 +5,23 @@ constexpr UINT kQa = WM_APP + 200;
 constexpr std::array<Color, 8> kColors{
     {kBlack, {255, 255, 255, 255}, kYellow, kBlue, kRed, kGreen, kPurple, {249, 115, 22, 255}}};
 constexpr std::array<float, 4> kWidths{2, 4, 8, 16};
+// Figures with their own panel button; the Figuras menu lists all of them.
+constexpr std::array<std::pair<int, Tool>, 10> kPanelShapes{{{26, Tool::Rectangle},
+                                                             {27, Tool::Ellipse},
+                                                             {28, Tool::Arrow},
+                                                             {29, Tool::Line},
+                                                             {38, Tool::Triangle},
+                                                             {39, Tool::Hexagon},
+                                                             {40, Tool::Heptagon},
+                                                             {41, Tool::Octagon},
+                                                             {42, Tool::CurvedArrow},
+                                                             {43, Tool::CurvedArrowDown}}};
+constexpr int shape_command(Tool tool) {
+    for (const auto &[id, shape] : kPanelShapes)
+        if (shape == tool)
+            return id;
+    return 0;
+}
 constexpr bool chrome(int id) {
     return id == 1 || id == 14 || id == 18 || id == 19 || id == 20 || id == 21 || id == 24 || id == 25 ||
            id == 30 || id == 31 || id == 35 || id == 36;
@@ -197,6 +214,35 @@ void icon(ID2D1DeviceContext *c, ID2D1SolidColorBrush *brush, int id, RectF boun
     case 29:
         line(4, 19, 20, 5);
         break;
+    case 38:
+    case 39:
+    case 40:
+    case 41: {
+        const std::size_t sides = id == 38 ? 3 : static_cast<std::size_t>(id - 33);
+        const auto vertices = polygon_vertices({4, 4}, {20, 20}, sides);
+        for (std::size_t n = 0; n < vertices.size(); ++n) {
+            const auto a = vertices[n], b = vertices[(n + 1) % vertices.size()];
+            line(a.x, a.y, b.x, b.y);
+        }
+        break;
+    }
+    case 42:
+    case 43: {
+        // Each icon bends to the same side as its left-to-right drawing.
+        const float side = id == 43 ? 1.0F : -1.0F;
+        const CubicBezier curve{{3, 12 + 7 * side}, {4, 12 - 5 * side}, {13, 12 - 9 * side}, {21, 12 + side}};
+        PointF previous_point = curve.start;
+        for (int n = 1; n <= 16; ++n) {
+            const auto next = cubic_bezier_point(curve, static_cast<float>(n) / 16);
+            line(previous_point.x, previous_point.y, next.x, next.y);
+            previous_point = next;
+        }
+        const float angle = std::atan2(curve.end.y - curve.control2.y, curve.end.x - curve.control2.x);
+        for (float wing : {-.6F, .6F})
+            line(curve.end.x, curve.end.y, curve.end.x - 6 * std::cos(angle + wing),
+                 curve.end.y - 6 * std::sin(angle + wing));
+        break;
+    }
     default:
         break;
     }
@@ -1026,7 +1072,7 @@ void BoardWindow::layout() {
     const float panel_width = std::min(344 * s, width - 24);
     const int columns = std::clamp(static_cast<int>((panel_width / s - 24) / 52), 2, 6);
     const float cell = (panel_width / s - 24) / static_cast<float>(columns);
-    const int rows = (18 + columns - 1) / columns;
+    const int rows = (24 + columns - 1) / columns;
     const auto favorite_count = controller_.preferences().custom_colors.size();
     const float favorites_height = favorite_count ? 20.0F + 32.0F * static_cast<float>((favorite_count + 7) / 8) : 0.0F;
     toolbar_total_ = (42 + static_cast<float>(rows) * 54 + 168 + favorites_height) * s;
@@ -1068,7 +1114,7 @@ void BoardWindow::layout() {
         add(id, name, panel_bounds_.left + x * s,
             panel_bounds_.top + y * s - static_cast<float>(toolbar_scroll_), w * s, h * s);
     };
-    static constexpr std::array<std::pair<int, const wchar_t *>, 18> tools{{{2, L"Lápiz"},
+    static constexpr std::array<std::pair<int, const wchar_t *>, 24> tools{{{2, L"Lápiz"},
                                                                             {3, L"Resaltar"},
                                                                             {4, L"Borrador"},
                                                                             {5, L"Selección"},
@@ -1080,6 +1126,12 @@ void BoardWindow::layout() {
                                                                             {29, L"Línea"},
                                                                             {8, L"Texto"},
                                                                             {9, L"Emojis"},
+                                                                            {38, L"Triángulo"},
+                                                                            {39, L"Hexágono"},
+                                                                            {40, L"Heptágono"},
+                                                                            {41, L"Octágono"},
+                                                                            {42, L"Curva arriba"},
+                                                                            {43, L"Curva abajo"},
                                                                             {10, L"Captura"},
                                                                             {11, L"Deshacer"},
                                                                             {12, L"Rehacer"},
@@ -1456,22 +1508,13 @@ void BoardWindow::command(int id) {
     case 25:
         panel_collapsed_ = !panel_collapsed_;
         break;
-    case 26:
-        set_tool(Tool::Rectangle);
-        break;
-    case 27:
-        set_tool(Tool::Ellipse);
-        break;
-    case 28:
-        set_tool(Tool::Arrow);
-        break;
-    case 29:
-        set_tool(Tool::Line);
-        break;
     case 30:
         toggle_fullscreen();
         break;
     default:
+        for (const auto &[shape_id, shape] : board_ui::kPanelShapes)
+            if (shape_id == id)
+                set_tool(shape);
         break;
     }
     if (id == 15 || id == 16 || id == 17)
@@ -2376,16 +2419,12 @@ void BoardWindow::render_controls(ID2D1DeviceContext *context, DrawableRenderRes
                 (id == 5 && mode_ == Mode::Select) || (id == 6 && mode_ == Mode::Hand) ||
                 (id == 7 && mode_ == Mode::Ink &&
                  std::find(kGeometryTools.begin(), kGeometryTools.end(), tool_) != kGeometryTools.end() &&
-                 tool_ != Tool::Rectangle && tool_ != Tool::Ellipse && tool_ != Tool::Line &&
-                 tool_ != Tool::Arrow) ||
+                 !board_ui::shape_command(tool_)) ||
                 (id == 8 && mode_ == Mode::Ink && tool_ == Tool::Text) ||
                 (id == 9 && mode_ == Mode::Ink && tool_ == Tool::Emoji) || (id == 22 && pressure_) ||
                 (id == 34 && auto_text_) || (id == 33 && background_.has_value()) || (id == 23 && grid_) ||
                 (id == 24 && panel_pinned_) || (id == 30 && fullscreen_) ||
-                (id == 26 && mode_ == Mode::Ink && tool_ == Tool::Rectangle) ||
-                (id == 27 && mode_ == Mode::Ink && tool_ == Tool::Ellipse) ||
-                (id == 28 && mode_ == Mode::Ink && tool_ == Tool::Arrow) ||
-                (id == 29 && mode_ == Mode::Ink && tool_ == Tool::Line) ||
+                (mode_ == Mode::Ink && id == board_ui::shape_command(tool_)) ||
                 (swatch && color_ == swatch_color) ||
                 (width &&
                  std::abs(thickness_ - board_ui::kWidths[static_cast<std::size_t>(id - 200)]) < .01F);

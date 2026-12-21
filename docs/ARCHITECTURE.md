@@ -332,6 +332,12 @@ Board pueden compartir teclas por ser contextos excluyentes; un atajo global se
 comprueba contra ambos. Las teclas reservadas de documento no se reasignan en Board.
 Cambiar un atajo contextual solo actualiza preferencias; no vuelve a registrar globals.
 
+### Figuras con botón propio en Board — 2.21.0
+
+`board_ui::kPanelShapes` relaciona cada botón (26–29 y 38–43) con su `Tool`. La usan la
+selección, el estado activo y la exclusión en Figuras; añadir una figura al panel exige
+una entrada ahí, su icono y su posición en la lista de herramientas.
+
 ### Acciones visibles y cursor de Board — 2.18.1
 
 Borrar todo vive en la cabecera, fuera del recorte/desplazamiento del cuerpo.

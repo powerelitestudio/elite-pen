@@ -1,6 +1,6 @@
-# Elite Pen 2.20.0 — contrato de producto
+# Elite Pen 2.21.0 — contrato de producto
 
-Estado: versión 2.20.0 implementada como software de código abierto bajo Apache
+Estado: versión 2.21.0 implementada como software de código abierto bajo Apache
 License 2.0.
 
 ## 0. Pizarra editable
@@ -480,3 +480,9 @@ objetos, historial ni cámara. Accesible al 300 %, contraído y en pantalla comp
 - Mismas figuras en el panel del escritorio (Paleta y Lineal), pizarras rápidas, zoom y
   menú Figuras de Board, con vista previa, color, grosor, borrado, historial y guardado.
 - Sus cinco atajos globales llegan sin asignar y no desplazan los existentes.
+
+## Fila de figuras en Board — 2.21.0
+
+La caja de herramientas muestra Triángulo, Hexágono, Heptágono, Octágono, Curva arriba
+y Curva abajo justo debajo de la fila de Rectángulo, sin reordenar las demás. Marca la
+figura activa; Figuras se marca solo con las que no tienen botón propio.

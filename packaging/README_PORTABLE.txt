@@ -1,6 +1,9 @@
-ELITE PEN 2.20.0 — EDICION PORTABLE
+ELITE PEN 2.21.0 — EDICION PORTABLE
 
-NUEVO 2.20.0: Triangulo, Cuadrado, Heptagono, Octagono y Flecha curva concava
+NUEVO 2.21.0: Triangulo, Hexagono, Heptagono, Octagono y las dos flechas curvas con
+acceso directo en la caja de herramientas de Board.
+
+DESDE 2.20.0: Triangulo, Cuadrado, Heptagono, Octagono y Flecha curva concava
 hacia abajo en Figuras, para el escritorio, las pizarras, el zoom y Board.
 
 DESDE 2.19.1: Cuentagotas en Colores personalizados para elegir cualquier pixel
@@ -172,7 +175,7 @@ Configuracion.
 
 SOPORTE
 -------
-Producto de Power Elite Studio. Version 2.20.0.
+Producto de Power Elite Studio. Version 2.21.0.
 Sitio oficial: https://powerelite.studio/
 Codigo fuente: https://github.com/powerelitestudio/elite-pen
 

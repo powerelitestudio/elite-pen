@@ -12,6 +12,7 @@ using System.Text;
 using System.Runtime.InteropServices;
 public static class FiguresNative {
  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+ [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);
  public delegate bool Callback(IntPtr w, IntPtr data);
  [DllImport("user32.dll")] static extern bool EnumWindows(Callback c, IntPtr p);
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
@@ -73,6 +74,18 @@ function Drag-Figure([IntPtr]$Window) {
     $null = Send $Window 0x0202 0 (Position 420 360)
 }
 function Qa([int]$Offset, [long]$W = 0, [int]$X = 0, [int]$Y = 0) { return Send $board (0x80C8 + $Offset) $W (Position $X $Y) }
+# Renders only the given window: copying the screen could save whatever covers it.
+function Save-Window([IntPtr]$Window, [string]$Name) {
+    $null = [FiguresNative]::DwmFlush()
+    $area = [FiguresNative+RECT]::new(); $null = [FiguresNative]::GetWindowRect($Window, [ref]$area)
+    $image = [Drawing.Bitmap]::new([int]($area.Right - $area.Left), [int]($area.Bottom - $area.Top))
+    $graphics = [Drawing.Graphics]::FromImage($image)
+    try {
+        $dc = $graphics.GetHdc()
+        try { Check ([FiguresNative]::PrintWindow($Window, $dc, 2)) "Window image $Name is available" } finally { $graphics.ReleaseHdc($dc) }
+        $image.Save((Join-Path $captures $Name), [Drawing.Imaging.ImageFormat]::Png)
+    } finally { $graphics.Dispose(); $image.Dispose() }
+}
 # Bounding box of the red ink in the exported board view.
 function Red-Box {
     $null = Qa 20
@@ -112,13 +125,7 @@ try {
     $bounds = [FiguresNative+RECT]::new()
     $null = [FiguresNative]::GetWindowRect($panel, [ref]$bounds)
     Check ([FiguresNative]::IsWindowVisible($panel) -and ($bounds.Bottom - $bounds.Top) -eq 292) 'Lineal opens the four-row Figures panel'
-    $null = [FiguresNative]::DwmFlush()
-    $image = [Drawing.Bitmap]::new($bounds.Right - $bounds.Left, $bounds.Bottom - $bounds.Top)
-    $graphics = [Drawing.Graphics]::FromImage($image)
-    try {
-        $graphics.CopyFromScreen($bounds.Left, $bounds.Top, 0, 0, $image.Size)
-        $image.Save((Join-Path $captures 'figures-panel.png'), [Drawing.Imaging.ImageFormat]::Png)
-    } finally { $graphics.Dispose(); $image.Dispose() }
+    Save-Window $panel 'figures-panel.png'
 
     foreach ($figure in $figures) {
         $cell = Position $figure[1] $figure[2]
@@ -190,6 +197,31 @@ try {
         Check ($(if ($arrow[1] -gt 0) { $below -gt 30 -and $above -lt 20 } else { $above -gt 30 -and $below -lt 20 })) `
             "Curved arrow $($arrow[0]) bends to its own side (above $above, below $below)"
         $null = Qa 17
+    }
+
+    # The Board toolbox has its own row of figures below Rectangle, Ellipse, Arrow and Line.
+    $row = @(@(38, 21), @(39, 13), @(40, 23), @(41, 24), @(42, 8), @(43, 25))
+    foreach ($scale in @(80, 100, 200, 300)) {
+        $null = Qa 9 $scale; Start-Sleep -Milliseconds 120
+        foreach ($button in $row) {
+            $null = Qa 2 2
+            for ($wheel = 0; $wheel -lt 20 -and (Qa 33 $button[0]) -lt 0; $wheel++) {
+                $origin = [FiguresNative+RECT]::new(); $null = [FiguresNative]::GetWindowRect($board, [ref]$origin)
+                $null = Send $board 0x020A (-120 -shl 16) (Position ($origin.Left + (Qa 39) + 60) ($origin.Top + (Qa 40) + 160))
+            }
+            $x = Qa 33 $button[0]; $y = Qa 34 $button[0]
+            Check ($x -gt 0 -and $y -gt 0) "Toolbox shows button $($button[0]) at $scale percent"
+            $null = Send $board 0x0201 1 (Position $x $y); $null = Send $board 0x0202 0 (Position $x $y)
+            Check ((Qa 42) -eq $button[1]) "Toolbox button $($button[0]) selects figure $($button[1]) at $scale percent"
+        }
+    }
+    $null = Qa 9 100; Start-Sleep -Milliseconds 120
+    Check ((Qa 34 38) -eq ((Qa 34 26) + 54) -and (Qa 33 38) -eq (Qa 33 26)) 'The figures row sits right below Rectangle'
+    Check ((Qa 34 10) -eq ((Qa 34 38) + 54) -and (Qa 34 23) -gt 0) 'The remaining toolbox rows move down and stay visible'
+    foreach ($theme in 1, 2) {
+        Start-Sleep -Milliseconds 300
+        Save-Window $board "board-toolbox-$theme.png"
+        $null = Qa 2 36
     }
 
     # One sheet with every figure, then a save and reopen round trip.

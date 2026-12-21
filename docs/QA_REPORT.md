@@ -1,4 +1,18 @@
-# Informe de calidad — Elite Pen 2.20.0
+# Informe de calidad — Elite Pen 2.21.0
+
+## Fila de figuras en Board — 2.21.0
+
+Validación local: 2026-12-21 (America/Bogota).
+
+- Release compilada sin errores ni advertencias. Núcleo, Board y preferencias aprobados.
+- `scripts/figures-smoke-test.ps1`: 213 comprobaciones. Las nuevas pulsan los seis botones
+  a 80, 100, 200 y 300 %, con desplazamiento, y verifican la figura elegida y el orden.
+- Las capturas de esa prueba usan `PrintWindow`: solo incluyen la ventana de Elite Pen,
+  nunca otras aplicaciones que la cubran.
+- Panel revisado en claro y oscuro al 100 %.
+- Sin ejecutar en esta versión: `board-smoke-test.ps1` y `ui-smoke-test.ps1`, que mueven el
+  puntero y envían teclas reales, y lápiz físico XP-Pen.
+- Sin instalar ni publicar.
 
 ## Figuras nuevas y curva cóncava hacia abajo — 2.20.0
 

@@ -10,7 +10,8 @@ pantalla para Windows, desarrollada por [Power Elite Studio](https://powerelite.
 Permite explicar sobre cualquier aplicación sin convertir la presentación en una
 sucesión de ventanas y menús.
 
-> **Estado:** acceso anticipado. La versión 2.20.0 añade triángulo, cuadrado,
+> **Estado:** acceso anticipado. La versión 2.21.0 añade a Board una fila de acceso
+> directo a sus figuras más usadas. Desde 2.20.0 incluye triángulo, cuadrado,
 > heptágono, octágono y flecha curva cóncava hacia abajo. Conserva el cuentagotas,
 > el cambio rápido claro/oscuro en Board, los colores personalizados
 > persistentes y el respaldo de preferencias en JSON, incluida la fuente de Board.
@@ -50,6 +51,10 @@ barra superior y estado inferior. También puedes usar el botón de cuatro esqui
 en la cabecera de la caja. **F11** o **Esc** recuperan la ventana sin cerrar la
 pizarra. Las opciones de tamaño siguen disponibles en el botón de ajustes de la caja.
 
+- La caja de herramientas tiene acceso directo a Rectángulo, Elipse, Flecha, Línea,
+  Triángulo, Hexágono, Heptágono, Octágono y las dos flechas curvas: **Curva arriba**
+  es cóncava hacia arriba y **Curva abajo**, cóncava hacia abajo. **Figuras** abre la
+  lista completa.
 - Dibuja con lápiz o resaltador, figuras, símbolos, texto y emojis. El lápiz de
   Windows Ink conserva la presión en cada punto; el ratón usa grosor constante.
 - **Mano**, botón central o **Espacio + arrastrar** desplazan el lienzo. La rueda
