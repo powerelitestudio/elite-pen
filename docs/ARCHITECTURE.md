@@ -103,6 +103,10 @@ Pentágono y Hexágono conservan solo las dos esquinas del área de arrastre en 
 documento; el núcleo deriva sus cinco o seis vértices en sentido horario desde el
 vértice superior. Renderizado e hit testing consumen la misma función, por lo que el
 borrador coincide con el contorno presentado sin almacenar puntos redundantes.
+Triángulo, Heptágono y Octágono usan esa misma función; Triángulo y Octágono (con un lado
+plano arriba) llenan el recuadro en lugar de inscribirse en la elipse. `Tool::CurvedArrowDown` refleja la normal de la curva.
+`.epboard` guarda el número de `Tool`: los valores solo se añaden al final y
+`kLastTool` marca el máximo que acepta el lector.
 Los glifos de Flecha y Flecha curva reutilizan `arrow_head_points`, pero declaran una
 escala óptica de icono que reduce el límite mínimo del cabezal de 12 a 6 px. Así ambos
 dibujan las dos alas simétricas y la curva conserva la tangencia sin alterar la
@@ -321,8 +325,9 @@ se mantiene el lector del formato 1. La recuperación conserva estos ajustes y t
 pero el historial de deshacer continúa siendo de sesión. Una versión antigua de la
 aplicación requiere restaurar también las pizarras anteriores si se hace rollback.
 
-Los IDs de acciones 0–79 se conservan; Board añade 80–87 y mantiene 70 registros
-Win32 globales. La validación considera tres ámbitos: global, Zoom y Board. Zoom y
+Desde 2.20 los IDs de acciones globales 0–69 se conservan y las cinco figuras nuevas
+ocupan 70–74: hay 75 registros Win32 globales, Zoom usa 75–84 y Board 85–92. Los IDs
+solo viven en ejecución; las preferencias se guardan por nombre. La validación considera tres ámbitos: global, Zoom y Board. Zoom y
 Board pueden compartir teclas por ser contextos excluyentes; un atajo global se
 comprueba contra ambos. Las teclas reservadas de documento no se reasignan en Board.
 Cambiar un atajo contextual solo actualiza preferencias; no vuelve a registrar globals.

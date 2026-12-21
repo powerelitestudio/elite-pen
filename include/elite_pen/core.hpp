@@ -112,8 +112,15 @@ enum class Tool : std::uint8_t {
     Prohibition,
     Emoji,
     Focus,
-    Board
+    Board,
+    // Boards store these values: append only, and keep kLastTool on the last one.
+    Triangle,
+    Square,
+    Heptagon,
+    Octagon,
+    CurvedArrowDown
 };
+inline constexpr Tool kLastTool = Tool::CurvedArrowDown;
 
 [[nodiscard]] const wchar_t* tool_name(Tool tool) noexcept;
 [[nodiscard]] bool is_drawing_tool(Tool tool) noexcept;
@@ -152,7 +159,12 @@ struct ArrowHead {
 };
 
 [[nodiscard]] CubicBezier curved_arrow_bezier(
-    PointF start, PointF end, float reference_scale = 1.0F) noexcept;
+    PointF start, PointF end, float reference_scale = 1.0F,
+    bool concave_down = false) noexcept;
+[[nodiscard]] constexpr bool is_curved_arrow(Tool tool) noexcept {
+    return tool == Tool::CurvedArrow || tool == Tool::CurvedArrowDown;
+}
+[[nodiscard]] CubicBezier curved_arrow_bezier(const Drawable& arrow) noexcept;
 [[nodiscard]] PointF cubic_bezier_point(const CubicBezier& curve, float t) noexcept;
 [[nodiscard]] ArrowHead arrow_head_points(PointF before, PointF end,
                                           float width,

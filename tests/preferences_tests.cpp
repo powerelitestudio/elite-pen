@@ -104,7 +104,7 @@ int main() {
     check(fresh.geometry_size == 1 && !fresh.geometry_pinned &&
           !fresh.geometry_visible && !fresh.has_geometry_position,
           "figures start at 100 percent as an optional transient panel");
-    check(kHotkeyActionCount == 88 && kGlobalHotkeyActionCount == 70,
+    check(kHotkeyActionCount == 93 && kGlobalHotkeyActionCount == 75,
           "eight board actions and ten zoom actions are contextual; global IDs remain stable");
     check(fresh.hotkeys[static_cast<std::size_t>(HotkeyAction::BoardOpen)] == HotkeyBinding{},
           "board shortcut starts unassigned to preserve existing combinations");
@@ -115,9 +115,12 @@ int main() {
          index < static_cast<std::size_t>(HotkeyAction::FocusToggle); ++index)
         check(fresh.hotkeys[index] == HotkeyBinding{}, "emoji shortcuts start unassigned");
     for (auto action : {HotkeyAction::Cross, HotkeyAction::Checkmark,
-                        HotkeyAction::Warning, HotkeyAction::Prohibition}) {
+                        HotkeyAction::Warning, HotkeyAction::Prohibition,
+                        HotkeyAction::Triangle, HotkeyAction::Square,
+                        HotkeyAction::Heptagon, HotkeyAction::Octagon,
+                        HotkeyAction::CurvedArrowDown}) {
         check(fresh.hotkeys[static_cast<std::size_t>(action)] == HotkeyBinding{},
-              "symbols do not occupy a new global shortcut until assigned");
+              "figures do not occupy a new global shortcut until assigned");
     }
     check(fresh.theme == AppTheme::Light,
           "fresh installations start with the light appearance");
@@ -242,6 +245,7 @@ int main() {
     expected.hotkeys[static_cast<std::size_t>(HotkeyAction::ZoomIn)] = {};
     expected.hotkeys[static_cast<std::size_t>(HotkeyAction::ZoomEdit)] =
         {MOD_ALT, 'E'};
+    expected.hotkeys[static_cast<std::size_t>(HotkeyAction::Octagon)] = {0, VK_F20};
     expected.hotkeys[static_cast<std::size_t>(HotkeyAction::BoardOpen)] =
         {MOD_CONTROL | MOD_ALT, VK_F10};
     for (std::size_t offset = 0; offset < 4; ++offset) {
@@ -315,7 +319,7 @@ int main() {
           "unknown future sizes clamp to the largest supported size");
 
     const std::array<LONG, 6> figure_widths{293, 366, 458, 549, 732, 1098};
-    const std::array<LONG, 6> figure_heights{186, 232, 290, 348, 464, 696};
+    const std::array<LONG, 6> figure_heights{234, 292, 365, 438, 584, 876};
     expected.palette_size = 3;
     for (std::size_t index = 0; index < kGeometryPanelScales.size(); ++index) {
         expected.geometry_size = static_cast<int>(index);

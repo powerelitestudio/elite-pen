@@ -595,7 +595,7 @@ constexpr std::array<HotkeyInfo, kHotkeyActionCount> kHotkeyInfo{{
     {L"Rectangulo", L"Activa rectangulo"},
     {L"Elipse", L"Activa circulo o elipse"},
     {L"Flecha", L"Activa flecha recta"},
-    {L"Flecha curva", L"Activa flecha Bezier"},
+    {L"Flecha curva", L"Activa flecha curva cóncava hacia arriba"},
     {L"Texto", L"Escribe directamente en pantalla"},
     {L"Captura", L"Activa seleccion de captura"},
     {L"Colores", L"Abre el selector completo"},
@@ -610,8 +610,8 @@ constexpr std::array<HotkeyInfo, kHotkeyActionCount> kHotkeyInfo{{
     {L"Color: verde", L"Selecciona verde directamente"},
     {L"Color: morado", L"Selecciona morado directamente"},
     {L"Colores (+)", L"Alternativa para abrir el selector completo"},
-    {L"Pentagono", L"Activa figura de cinco lados"},
-    {L"Hexagono", L"Activa figura de seis lados"},
+    {L"Pentágono", L"Activa figura de cinco lados"},
+    {L"Hexágono", L"Activa figura de seis lados"},
     {L"Tacha (X)", L"Marca un error o descarta"},
     {L"Chulito", L"Marca correcto o terminado"},
     {L"Advertencia", L"Triangulo con exclamacion"},
@@ -650,6 +650,11 @@ constexpr std::array<HotkeyInfo, kHotkeyActionCount> kHotkeyInfo{{
     {L"Enfoque: guardar 7", L"Guarda el encuadre y sus máscaras"},
     {L"Enfoque: guardar 8", L"Guarda el encuadre y sus máscaras"},
     {L"Pizarra editable", L"Abre Whiteboard / Blackboard con guardado local"},
+    {L"Triángulo", L"Activa figura de tres lados"},
+    {L"Cuadrado", L"Activa figura de cuatro lados iguales"},
+    {L"Heptágono", L"Activa figura de siete lados"},
+    {L"Octágono", L"Activa figura de ocho lados"},
+    {L"Flecha curva abajo", L"Activa flecha curva cóncava hacia abajo"},
     {L"Zoom: pausar", L"Congela o reanuda para anotar"},
     {L"Zoom: completa", L"Cambia a pantalla completa"},
     {L"Zoom: lente", L"Cambia a lente movil"},
@@ -1655,23 +1660,29 @@ constexpr std::array<Tool, 20> kTools{{
     Tool::Cross, Tool::Checkmark, Tool::Warning, Tool::Prohibition, Tool::Focus, Tool::Board
 }};
 
-constexpr std::array<Tool, 11> kGeometryTools{{
-    Tool::Line, Tool::Rectangle, Tool::Ellipse, Tool::Arrow, Tool::CurvedArrow,
-    Tool::Pentagon, Tool::Hexagon,
+constexpr std::array<Tool, 16> kGeometryTools{{
+    Tool::Line, Tool::Arrow, Tool::CurvedArrow, Tool::CurvedArrowDown,
+    Tool::Triangle, Tool::Square, Tool::Rectangle, Tool::Ellipse,
+    Tool::Pentagon, Tool::Hexagon, Tool::Heptagon, Tool::Octagon,
     Tool::Cross, Tool::Checkmark, Tool::Warning, Tool::Prohibition
 }};
 
-constexpr bool uses_bounding_pair(Tool tool) noexcept {
+bool uses_bounding_pair(Tool tool) noexcept {
     return tool == Tool::Line || tool == Tool::Rectangle || tool == Tool::Ellipse ||
-           tool == Tool::Arrow || tool == Tool::CurvedArrow ||
-           tool == Tool::Pentagon || tool == Tool::Hexagon ||
+           tool == Tool::Arrow || is_curved_arrow(tool) || tool == Tool::Square ||
+           tool_polygon_sides(tool) != 0 ||
            tool == Tool::Screenshot || tool == Tool::Emoji || is_symbol_tool(tool);
 }
 
-constexpr bool supports_equal_axes(Tool tool) noexcept {
-    return tool == Tool::Rectangle || tool == Tool::Ellipse ||
-           tool == Tool::Pentagon || tool == Tool::Hexagon || tool == Tool::Emoji ||
+bool supports_equal_axes(Tool tool) noexcept {
+    return tool == Tool::Rectangle || tool == Tool::Square || tool == Tool::Ellipse ||
+           tool_polygon_sides(tool) != 0 || tool == Tool::Emoji ||
            is_symbol_tool(tool);
+}
+
+// Emojis and squares keep equal axes without holding Shift.
+constexpr bool forces_equal_axes(Tool tool) noexcept {
+    return tool == Tool::Emoji || tool == Tool::Square;
 }
 
 RECT tool_window_item_bounds(bool geometry_only, std::size_t index) noexcept {
@@ -1974,7 +1985,8 @@ void draw_drawable(GraphicsDevice& graphics, ID2D1DeviceContext* context,
         return;
     }
 
-    if ((drawable.kind == Tool::Rectangle || drawable.kind == Tool::Screenshot) &&
+    if ((drawable.kind == Tool::Rectangle || drawable.kind == Tool::Square ||
+         drawable.kind == Tool::Screenshot) &&
         drawable.points.size() >= 2) {
         const auto a = local(drawable.points.front());
         const auto b = local(drawable.points.back());
@@ -2036,10 +2048,8 @@ void draw_drawable(GraphicsDevice& graphics, ID2D1DeviceContext* context,
         return;
     }
 
-    if (drawable.kind == Tool::CurvedArrow && drawable.points.size() >= 2) {
-        const auto curve = curved_arrow_bezier(
-            drawable.points.front(), drawable.points.back(),
-            drawable.reference_scale);
+    if (is_curved_arrow(drawable.kind) && drawable.points.size() >= 2) {
+        const auto curve = curved_arrow_bezier(drawable);
         ComPtr<ID2D1PathGeometry> geometry;
         graphics.d2d_factory()->CreatePathGeometry(geometry.GetAddressOf());
         if (!geometry) return;
@@ -2619,7 +2629,7 @@ void OverlayWindow::update_gesture(PointF point, WPARAM keys) {
     preview->invalidate_bounds_cache();
     const Tool tool = preview->kind;
     if (uses_bounding_pair(tool)) {
-        if ((tool == Tool::Emoji || (keys & MK_SHIFT)) && supports_equal_axes(tool)) {
+        if ((forces_equal_axes(tool) || (keys & MK_SHIFT)) && supports_equal_axes(tool)) {
             const PointF origin = preview->points.front();
             const float dx = point.x - origin.x;
             const float dy = point.y - origin.y;
@@ -3996,11 +4006,8 @@ void PaletteWindow::render_linear(ID2D1DeviceContext* context, const UiTheme& th
             case LinearAction::Highlighter: active = current_tool == Tool::Highlighter; break;
             case LinearAction::Eraser: active = current_tool == Tool::Eraser; break;
             case LinearAction::Geometry:
-                active = current_tool == Tool::Line || current_tool == Tool::Rectangle ||
-                         current_tool == Tool::Ellipse || current_tool == Tool::Arrow ||
-                         current_tool == Tool::CurvedArrow ||
-                         current_tool == Tool::Pentagon || current_tool == Tool::Hexagon ||
-                         is_symbol_tool(current_tool);
+                active = std::find(kGeometryTools.begin(), kGeometryTools.end(),
+                                   current_tool) != kGeometryTools.end();
                 break;
             case LinearAction::Text: active = current_tool == Tool::Text; break;
             case LinearAction::Board:
@@ -4780,12 +4787,20 @@ void ToolWindow::render() {
                 context->DrawRectangle(D2D1::RectF(icon_x - 8, icon_y - 7,
                                                    icon_x + 8, icon_y + 7), text.Get(), 1.8F);
                 break;
+            case Tool::Square:
+                context->DrawRectangle(D2D1::RectF(icon_x - 7.5F, icon_y - 7.5F,
+                                                   icon_x + 7.5F, icon_y + 7.5F),
+                                       text.Get(), 1.8F);
+                break;
             case Tool::Ellipse:
                 context->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(icon_x, icon_y), 9, 7),
                                      text.Get(), 1.8F);
                 break;
+            case Tool::Triangle:
             case Tool::Pentagon:
-            case Tool::Hexagon: {
+            case Tool::Hexagon:
+            case Tool::Heptagon:
+            case Tool::Octagon: {
                 const auto vertices = polygon_vertices(
                     {icon_x - 9.0F, icon_y - 8.0F},
                     {icon_x + 9.0F, icon_y + 8.0F},
@@ -4832,11 +4847,14 @@ void ToolWindow::render() {
                 draw_arrow_head(context, text.Get(), start, end, 2.0F, 2.0F);
                 break;
             }
-            case Tool::CurvedArrow: {
-                const PointF start{icon_x - 9.0F, icon_y + 7.0F};
-                const PointF control1{icon_x - 8.0F, icon_y - 5.0F};
-                const PointF control2{icon_x + 1.0F, icon_y - 9.0F};
-                const PointF end{icon_x + 9.0F, icon_y + 1.0F};
+            case Tool::CurvedArrow:
+            case Tool::CurvedArrowDown: {
+                // Each icon bends to the same side as its left-to-right drawing.
+                const float side = panel_tool == Tool::CurvedArrowDown ? 1.0F : -1.0F;
+                const PointF start{icon_x - 9.0F, icon_y + 7.0F * side};
+                const PointF control1{icon_x - 8.0F, icon_y - 5.0F * side};
+                const PointF control2{icon_x + 1.0F, icon_y - 9.0F * side};
+                const PointF end{icon_x + 9.0F, icon_y + 1.0F * side};
                 ComPtr<ID2D1PathGeometry> curve;
                 controller_.graphics().d2d_factory()->CreatePathGeometry(curve.GetAddressOf());
                 ComPtr<ID2D1GeometrySink> curve_sink;
@@ -5463,7 +5481,7 @@ bool SettingsWindow::initialize() {
     title_ = CreateWindowW(L"STATIC", L"ELITE PEN", WS_CHILD | WS_VISIBLE,
                            31, 12, 473, 30, window_, nullptr,
                            GetModuleHandleW(nullptr), nullptr);
-    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.19.1",
+    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.20.0",
                               WS_CHILD | WS_VISIBLE, 32, 40, 473, 20, window_, nullptr,
                               GetModuleHandleW(nullptr), nullptr);
     chrome_close_ = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP |
@@ -5615,7 +5633,7 @@ bool SettingsWindow::initialize() {
                                     reinterpret_cast<HMENU>(4300),
                                     GetModuleHandleW(nullptr), nullptr);
     help_ = CreateWindowW(L"STATIC",
-        L"Ayuda de Elite Pen 2.19.1. Anotación, pizarra, captura y zoom para Windows. "
+        L"Ayuda de Elite Pen 2.20.0. Anotación, pizarra, captura y zoom para Windows. "
         L"Código abierto bajo Apache License 2.0. Desarrollado por Power Elite Studio.",
         WS_CHILD | SS_OWNERDRAW, 24, 119, 540, 400, window_,
         reinterpret_cast<HMENU>(4105), GetModuleHandleW(nullptr), nullptr);
@@ -5865,7 +5883,7 @@ void SettingsWindow::paint_help(HDC dc, RECT bounds) {
     SelectObject(dc, small_font_);
     SetTextColor(dc, theme_colorref(theme.text_muted));
     RECT version{bounds.left, bounds.top + 73, bounds.right, bounds.top + 94};
-    DrawTextW(dc, L"Version 2.19.1 · Windows 10 y 11 · x64", -1, &version,
+    DrawTextW(dc, L"Version 2.20.0 · Windows 10 y 11 · x64", -1, &version,
               DT_LEFT | DT_SINGLELINE | DT_VCENTER);
 
     SelectObject(dc, body_font_);
@@ -7155,7 +7173,7 @@ void ZoomInkWindow::update_gesture(PointF point, WPARAM keys) {
     preview_->invalidate_bounds_cache();
     const Tool tool = preview_->kind;
     if (uses_bounding_pair(tool)) {
-        if ((tool == Tool::Emoji || (keys & MK_SHIFT) != 0) && supports_equal_axes(tool)) {
+        if ((forces_equal_axes(tool) || (keys & MK_SHIFT) != 0) && supports_equal_axes(tool)) {
             const PointF origin = preview_->points.front();
             const float dx = point.x - origin.x;
             const float dy = point.y - origin.y;
@@ -9637,6 +9655,11 @@ void Controller::execute_hotkey(HotkeyAction action) {
         case HotkeyAction::Ellipse: set_tool(Tool::Ellipse); break;
         case HotkeyAction::Arrow: set_tool(Tool::Arrow); break;
         case HotkeyAction::CurvedArrow: set_tool(Tool::CurvedArrow); break;
+        case HotkeyAction::CurvedArrowDown: set_tool(Tool::CurvedArrowDown); break;
+        case HotkeyAction::Triangle: set_tool(Tool::Triangle); break;
+        case HotkeyAction::Square: set_tool(Tool::Square); break;
+        case HotkeyAction::Heptagon: set_tool(Tool::Heptagon); break;
+        case HotkeyAction::Octagon: set_tool(Tool::Octagon); break;
         case HotkeyAction::Pentagon: set_tool(Tool::Pentagon); break;
         case HotkeyAction::Hexagon: set_tool(Tool::Hexagon); break;
         case HotkeyAction::Cross: set_tool(Tool::Cross); break;

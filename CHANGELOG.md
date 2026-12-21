@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 2.20.0 — 2026-12-21
+
+- Figuras nuevas: Triángulo, Cuadrado, Heptágono y Octágono. Cuadrado conserva sus lados iguales sin mantener Shift. Disponibles en el escritorio, las pizarras rápidas, el zoom y Board, tanto en modo Paleta como Lineal.
+- Flecha curva cóncava hacia abajo, simétrica de la existente. El icono de la flecha curva original mostraba la curvatura contraria a la que dibujaba; ahora coincide.
+- Panel Figuras reorganizado en cuatro filas de cuatro: flechas, formas básicas, polígonos y símbolos.
+- Cinco acciones globales nuevas en Configuración > Atajos, sin asignar. Se conservan las combinaciones guardadas.
+- Las pizarras con figuras nuevas requieren 2.20 o posterior; las anteriores se abren igual.
+
 ## 2.19.1 — 2026-10-24
 
 - Cuentagotas en Colores personalizados: muestra de cualquier monitor con lupa de píxeles, hexadecimal y ajuste fino con flechas. Clic/Enter confirma; Esc/clic derecho cancela sin cambiar los campos ni los favoritos. Guardar color conserva la muestra.

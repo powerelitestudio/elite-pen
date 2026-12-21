@@ -10,8 +10,9 @@ pantalla para Windows, desarrollada por [Power Elite Studio](https://powerelite.
 Permite explicar sobre cualquier aplicación sin convertir la presentación en una
 sucesión de ventanas y menús.
 
-> **Estado:** acceso anticipado. La versión 2.19.1 añade cuentagotas de pantalla
-> y cambio rápido claro/oscuro en Board. Conserva los colores personalizados
+> **Estado:** acceso anticipado. La versión 2.20.0 añade triángulo, cuadrado,
+> heptágono, octágono y flecha curva cóncava hacia abajo. Conserva el cuentagotas,
+> el cambio rápido claro/oscuro en Board, los colores personalizados
 > persistentes y el respaldo de preferencias en JSON, incluida la fuente de Board.
 > Conserva los toques de lápiz corregidos en 2.16.1.
 > Incluye la pizarra editable
@@ -190,7 +191,7 @@ Los paquetes oficiales listos para usar se publican en
 [GitHub Releases](https://github.com/powerelitestudio/elite-pen/releases):
 
 La distribución publicada que se enlaza a continuación es 2.10.3. Los símbolos y
-tamaños nuevos, emojis, Zoom de enfoque y pizarra editable están en el código 2.19.1 y pueden compilarse con los scripts del repositorio.
+tamaños nuevos, emojis, Zoom de enfoque y pizarra editable están en el código 2.20.0 y pueden compilarse con los scripts del repositorio.
 
 - [Descargar portable 2.10.3](https://github.com/powerelitestudio/elite-pen/releases/download/v2.10.3/Elite.Pen.Portable.2.10.3.zip):
   descomprime la carpeta y ejecuta `Elite Pen.exe`.
@@ -209,7 +210,8 @@ oficial y compara el SHA-256 publicado con cada versión.
   su cuerpo se inclina hacia abajo para no cubrir el texto durante el subrayado.
 - Ocultar y recuperar anotaciones sin perderlas.
 - Crear texto, lineas, rectangulos, elipses, pentagonos, hexagonos, flechas rectas,
-  flechas curvas y símbolos de tacha, chulito, advertencia y prohibido.
+  flechas curvas en ambos sentidos, triángulos, cuadrados, heptágonos, octágonos
+  y símbolos de tacha, chulito, advertencia y prohibido.
 - Capturar una region en PNG y copiarla al portapapeles, incluido el zoom congelado
   con sus anotaciones visibles.
 - Usar pizarras blanca y negra instantaneas.
@@ -296,8 +298,13 @@ arrastre sin cambiar de herramienta: `Shift` crea una línea, `Ctrl` un rectáng
 `Tab` una elipse, `Ctrl+Shift` una flecha y `Shift+Tab` una flecha curva Bézier.
 Al soltar las teclas, el siguiente gesto vuelve a ser dibujo libre.
 
-El panel `Figuras` reúne once opciones visuales: Línea, Rectángulo, Elipse, Flecha,
-Flecha curva, Pentágono, Hexágono, Tacha (X), Chulito, Advertencia y Prohibido.
+El panel `Figuras` reúne dieciséis opciones visuales en cuatro filas: Línea, Flecha y
+las dos flechas curvas; Triángulo, Cuadrado, Rectángulo y Elipse; Pentágono, Hexágono,
+Heptágono y Octágono; Tacha (X), Chulito, Advertencia y Prohibido. Board ofrece las
+mismas en su botón **Figuras**. Cuadrado mantiene sus lados iguales sin pulsar `Shift`.
+Trazadas de izquierda a derecha, una flecha curva es cóncava hacia arriba (∪) y la otra
+cóncava hacia abajo (∩); trazarlas de derecha a izquierda invierte la curva.
+Una pizarra `.epboard` que use las figuras nuevas requiere Elite Pen 2.20 o posterior.
 Los símbolos son figuras vectoriales que usan el color y grosor seleccionados.
 Un clic coloca un símbolo de 64 píxeles; arrastrar define su tamaño. `Shift`
 durante el arrastre conserva ejes iguales en símbolos, polígonos, rectángulos y elipses.
@@ -315,7 +322,7 @@ decisión al reiniciar; el atajo de Figuras permite abrirlo y cerrarlo cuando qu
 Al desactivar `Fijado`, vuelve a cerrarse después de elegir una figura.
 
 Todas las figuras tienen su propia acción en `Configuración > Atajos`.
-Los dos polígonos y los cuatro símbolos se entregan `Sin asignar` para conservar
+Los polígonos, Cuadrado, la flecha curva hacia abajo y los cuatro símbolos se entregan `Sin asignar` para conservar
 las combinaciones del usuario. Para usar un macropad, pulsa el lápiz de una acción,
 envía la combinación deseada desde el teclado o el dispositivo y programa esa
 misma combinación en su botón. Por ejemplo, F13, F14, F15 y F16 para los cuatro

@@ -1,7 +1,7 @@
-# Elite Pen 2.19.1 — contrato de producto
+# Elite Pen 2.20.0 — contrato de producto
 
-Estado: versión 2.19.1 implementada como software de código abierto bajo Apache
-License 2.0, con actualización instalada y distribución portable local.
+Estado: versión 2.20.0 implementada como software de código abierto bajo Apache
+License 2.0.
 
 ## 0. Pizarra editable
 
@@ -158,8 +158,9 @@ los gestos propios de Texto, Borrador ni una figura elegida explícitamente.
 
 El panel abierto desde el mango reune todas las herramientas en un solo lugar y
 añade una fila independiente para Configuracion. El acceso `Figuras` presenta Línea,
-Rectángulo, Elipse, Flecha, Flecha curva, Pentágono, Hexágono, Tacha (X), Chulito,
-Advertencia y Prohibido en tres filas centradas mediante iconos. El panel completo
+Flecha, Flecha curva en sus dos sentidos, Triángulo, Cuadrado, Rectángulo, Elipse,
+Pentágono, Hexágono, Heptágono, Octágono, Tacha (X), Chulito, Advertencia y Prohibido
+en cuatro filas de cuatro iconos. El panel completo
 crece automáticamente con su número de herramientas y mantiene Configuración al final.
 Pentágono, Hexágono y los cuatro símbolos aparecen en Configuración > Atajos como
 acciones globales personalizables, pero se entregan `Sin asignar`. Los atajos previos
@@ -468,3 +469,14 @@ Guardar color persiste explícitamente. Captura local en memoria con recursos ac
 La cabecera de Board incluye luna/sol para alternar AppTheme y guardarlo en las
 preferencias existentes. Actualiza paneles y marco nativo, sin cambiar fondo,
 objetos, historial ni cámara. Accesible al 300 %, contraído y en pantalla completa.
+
+## Figuras y curvas — 2.20.0
+
+- Triángulo ocupa todo el recuadro de arrastre, con la base abajo. Heptágono y Octágono
+  siguen las reglas de Pentágono y Hexágono; Octágono apoya un lado plano, como una
+  señal de pare. Cuadrado fuerza siempre ejes iguales.
+- Flecha curva es cóncava hacia arriba y su variante, cóncava hacia abajo, al trazar de
+  izquierda a derecha. El gesto Shift+Tab del Lápiz conserva la curva original.
+- Mismas figuras en el panel del escritorio (Paleta y Lineal), pizarras rápidas, zoom y
+  menú Figuras de Board, con vista previa, color, grosor, borrado, historial y guardado.
+- Sus cinco atajos globales llegan sin asignar y no desplazan los existentes.

@@ -190,7 +190,7 @@ bool valid_board_object(const BoardObject &o) noexcept {
                o.image->png.size() >= 8 && o.image->png.size() <= 64U * 1024U * 1024U &&
                std::equal(o.image->png.begin(), o.image->png.begin() + 8,
                           std::array<std::uint8_t, 8>{137, 80, 78, 71, 13, 10, 26, 10}.begin());
-    if (static_cast<std::uint8_t>(o.ink.kind) > static_cast<std::uint8_t>(Tool::Emoji) ||
+    if (static_cast<std::uint8_t>(o.ink.kind) > static_cast<std::uint8_t>(kLastTool) ||
         !is_drawing_tool(o.ink.kind) || o.ink.kind == Tool::Screenshot || o.ink.kind == Tool::Eraser ||
         o.ink.points.empty() || o.ink.points.size() > kMaxPoints || !std::isfinite(o.ink.width) ||
         o.ink.width < 0.01F || o.ink.width > 10000 || !std::isfinite(o.ink.reference_scale) ||

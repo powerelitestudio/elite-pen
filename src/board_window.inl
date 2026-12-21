@@ -1224,7 +1224,8 @@ void BoardWindow::file_menu() {
 void BoardWindow::shape_menu() {
     std::vector<std::pair<int, std::wstring>> entries;
     for (const auto tool : kGeometryTools)
-        entries.push_back({static_cast<int>(tool) + 1000, tool_name(tool)});
+        entries.push_back({static_cast<int>(tool) + 1000,
+                           tool == Tool::CurvedArrow ? L"Flecha curva (cóncava hacia arriba)" : tool_name(tool)});
     const int id = menu(entries);
     if (id >= 1000)
         set_tool(static_cast<Tool>(id - 1000));
@@ -1791,7 +1792,7 @@ void BoardWindow::move(PointF view, float pressure) {
         auto &ink = preview_->ink;
         if (uses_bounding_pair(ink.kind)) {
             auto p = world;
-            if (board_ui::down(VK_SHIFT) && supports_equal_axes(ink.kind)) {
+            if ((ink.kind == Tool::Square || board_ui::down(VK_SHIFT)) && supports_equal_axes(ink.kind)) {
                 const float dx = p.x - ink.points.front().x, dy = p.y - ink.points.front().y,
                             side = std::max(std::abs(dx), std::abs(dy));
                 p = {ink.points.front().x + std::copysign(side, dx),
@@ -2061,6 +2062,21 @@ bool BoardWindow::execute(HotkeyAction a) {
         break;
     case HotkeyAction::CurvedArrow:
         set_tool(Tool::CurvedArrow);
+        break;
+    case HotkeyAction::CurvedArrowDown:
+        set_tool(Tool::CurvedArrowDown);
+        break;
+    case HotkeyAction::Triangle:
+        set_tool(Tool::Triangle);
+        break;
+    case HotkeyAction::Square:
+        set_tool(Tool::Square);
+        break;
+    case HotkeyAction::Heptagon:
+        set_tool(Tool::Heptagon);
+        break;
+    case HotkeyAction::Octagon:
+        set_tool(Tool::Octagon);
         break;
     case HotkeyAction::Pentagon:
         set_tool(Tool::Pentagon);

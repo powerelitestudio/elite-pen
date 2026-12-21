@@ -93,8 +93,8 @@ const wchar_t* tool_name(Tool tool) noexcept {
         case Tool::Text: return L"Texto";
         case Tool::Screenshot: return L"Captura";
         case Tool::Zoom: return L"Zoom";
-        case Tool::Pentagon: return L"Pentagono";
-        case Tool::Hexagon: return L"Hexagono";
+        case Tool::Pentagon: return L"Pentágono";
+        case Tool::Hexagon: return L"Hexágono";
         case Tool::Cross: return L"Tacha (X)";
         case Tool::Checkmark: return L"Chulito";
         case Tool::Warning: return L"Advertencia";
@@ -102,6 +102,11 @@ const wchar_t* tool_name(Tool tool) noexcept {
         case Tool::Emoji: return L"Emoji";
         case Tool::Focus: return L"Zoom de enfoque";
         case Tool::Board: return L"Pizarra editable";
+        case Tool::Triangle: return L"Triángulo";
+        case Tool::Square: return L"Cuadrado";
+        case Tool::Heptagon: return L"Heptágono";
+        case Tool::Octagon: return L"Octágono";
+        case Tool::CurvedArrowDown: return L"Flecha curva (cóncava hacia abajo)";
     }
     return L"Herramienta";
 }
@@ -141,14 +146,18 @@ float distance_to_segment(PointF p, PointF a, PointF b) noexcept {
 }
 
 CubicBezier curved_arrow_bezier(PointF start, PointF end,
-                                float reference_scale) noexcept {
+                                float reference_scale,
+                                bool concave_down) noexcept {
     const float dx = end.x - start.x;
     const float dy = end.y - start.y;
     const float length = std::hypot(dx, dy);
     if (length <= std::numeric_limits<float>::epsilon()) {
         return {start, start, end, end};
     }
-    const PointF normal{-dy / length, dx / length};
+    // Screen Y grows downwards: drawn left to right, the default bend hangs below
+    // the chord (concave up) and the opposite side arches above it (concave down).
+    const float side = concave_down ? -1.0F : 1.0F;
+    const PointF normal{-dy / length * side, dx / length * side};
     const float bend = std::min(
         length * 0.28F, 110.0F / safe_zoom_scale(reference_scale));
     return {
@@ -159,6 +168,13 @@ CubicBezier curved_arrow_bezier(PointF start, PointF end,
          start.y + dy * 0.70F + normal.y * bend},
         end
     };
+}
+
+CubicBezier curved_arrow_bezier(const Drawable& arrow) noexcept {
+    if (arrow.points.empty()) return {};
+    return curved_arrow_bezier(arrow.points.front(), arrow.points.back(),
+                               arrow.reference_scale,
+                               arrow.kind == Tool::CurvedArrowDown);
 }
 
 PointF cubic_bezier_point(const CubicBezier& curve, float t) noexcept {
@@ -191,8 +207,11 @@ ArrowHead arrow_head_points(PointF before, PointF end, float width,
 
 std::size_t tool_polygon_sides(Tool tool) noexcept {
     switch (tool) {
+        case Tool::Triangle: return 3;
         case Tool::Pentagon: return 5;
         case Tool::Hexagon: return 6;
+        case Tool::Heptagon: return 7;
+        case Tool::Octagon: return 8;
         default: return 0;
     }
 }
@@ -205,16 +224,25 @@ std::vector<PointF> polygon_vertices(PointF first, PointF opposite,
     const float right = std::max(first.x, opposite.x);
     const float bottom = std::max(first.y, opposite.y);
     const float center_x = (left + right) * 0.5F;
+    // Three vertices on the inscribed ellipse would leave a quarter of the drag
+    // box empty, so the triangle spans it with its base on the bottom edge.
+    if (sides == 3) return {{center_x, top}, {right, bottom}, {left, bottom}};
     const float center_y = (top + bottom) * 0.5F;
-    const float radius_x = (right - left) * 0.5F;
-    const float radius_y = (bottom - top) * 0.5F;
+    float radius_x = (right - left) * 0.5F;
+    float radius_y = (bottom - top) * 0.5F;
     constexpr float kPi = 3.14159265358979323846F;
-    constexpr float kStartAngle = -kPi * 0.5F;
     const float step = 2.0F * kPi / static_cast<float>(sides);
+    float start_angle = -kPi * 0.5F;
+    // An octagon rests on a flat side, like a stop sign, and still spans the box.
+    if (sides == 8) {
+        start_angle += step * 0.5F;
+        radius_x /= std::cos(step * 0.5F);
+        radius_y /= std::cos(step * 0.5F);
+    }
     std::vector<PointF> result;
     result.reserve(sides);
     for (std::size_t index = 0; index < sides; ++index) {
-        const float angle = kStartAngle + step * static_cast<float>(index);
+        const float angle = start_angle + step * static_cast<float>(index);
         result.push_back({center_x + std::cos(angle) * radius_x,
                           center_y + std::sin(angle) * radius_y});
     }
@@ -266,9 +294,8 @@ RectF Drawable::bounds() const noexcept {
         result.right = std::max(result.right, point.x);
         result.bottom = std::max(result.bottom, point.y);
     }
-    if (kind == Tool::CurvedArrow && points.size() >= 2) {
-        const auto curve = curved_arrow_bezier(
-            points.front(), points.back(), reference_scale);
+    if (is_curved_arrow(kind) && points.size() >= 2) {
+        const auto curve = curved_arrow_bezier(*this);
         for (const PointF point : {curve.control1, curve.control2}) {
             result.left = std::min(result.left, point.x);
             result.top = std::min(result.top, point.y);
@@ -276,10 +303,9 @@ RectF Drawable::bounds() const noexcept {
             result.bottom = std::max(result.bottom, point.y);
         }
     }
-    if ((kind == Tool::Arrow || kind == Tool::CurvedArrow) && points.size() >= 2) {
-        const PointF before = kind == Tool::CurvedArrow
-            ? curved_arrow_bezier(
-                points.front(), points.back(), reference_scale).control2
+    if ((kind == Tool::Arrow || is_curved_arrow(kind)) && points.size() >= 2) {
+        const PointF before = is_curved_arrow(kind)
+            ? curved_arrow_bezier(*this).control2
             : points[points.size() - 2];
         const auto head = arrow_head_points(
             before, points.back(), width, reference_scale);
@@ -343,8 +369,7 @@ bool path_hit(const Drawable& item, PointF point, float tolerance) noexcept {
 
 bool curved_arrow_hit(const Drawable& item, PointF point, float tolerance) noexcept {
     if (item.points.size() < 2) return false;
-    const auto curve = curved_arrow_bezier(
-        item.points.front(), item.points.back(), item.reference_scale);
+    const auto curve = curved_arrow_bezier(item);
     const float radius = tolerance + item.width * 0.5F;
     const float radius_squared = radius * radius;
     PointF previous = curve.start;
@@ -412,7 +437,7 @@ bool hit_test(const Drawable& item, PointF point, float tolerance) noexcept {
         outline.points = item.points;
         return hit_test(outline, point, tolerance);
     }
-    if (item.kind == Tool::CurvedArrow) return curved_arrow_hit(item, point, tolerance);
+    if (is_curved_arrow(item.kind)) return curved_arrow_hit(item, point, tolerance);
     if (tool_polygon_sides(item.kind) != 0)
         return polygon_hit(item, point, tolerance);
     if (item.kind == Tool::Pen || item.kind == Tool::Highlighter ||
@@ -431,14 +456,15 @@ bool hit_test(const Drawable& item, PointF point, float tolerance) noexcept {
         }
         return false;
     }
-    if ((item.kind == Tool::Rectangle || item.kind == Tool::Ellipse) &&
+    if ((item.kind == Tool::Rectangle || item.kind == Tool::Square ||
+         item.kind == Tool::Ellipse) &&
         item.points.size() >= 2) {
         const PointF a = item.points.front();
         const PointF b = item.points.back();
         const RectF rect{std::min(a.x, b.x), std::min(a.y, b.y),
                          std::max(a.x, b.x), std::max(a.y, b.y)};
         const float radius = tolerance + item.width * 0.5F;
-        if (item.kind == Tool::Rectangle) {
+        if (item.kind != Tool::Ellipse) {
             const bool near_horizontal = point.x >= rect.left - radius &&
                 point.x <= rect.right + radius &&
                 (std::abs(point.y - rect.top) <= radius ||

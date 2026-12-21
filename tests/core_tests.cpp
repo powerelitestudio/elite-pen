@@ -543,6 +543,67 @@ void test_focus_frames() {
           !is_drawing_tool(Tool::Focus), "invalid focus scenes and tool drawing are rejected");
 }
 
+void test_added_figures() {
+    // Saved boards store these numbers, so they can never be reordered.
+    check(static_cast<int>(Tool::Emoji) == 18 && static_cast<int>(Tool::Board) == 20 &&
+          static_cast<int>(Tool::Triangle) == 21 && static_cast<int>(Tool::Square) == 22 &&
+          static_cast<int>(Tool::Heptagon) == 23 && static_cast<int>(Tool::Octagon) == 24 &&
+          static_cast<int>(Tool::CurvedArrowDown) == 25 && kLastTool == Tool::CurvedArrowDown,
+          "stored tool numbers stay stable");
+    check(tool_polygon_sides(Tool::Triangle) == 3 && tool_polygon_sides(Tool::Heptagon) == 7 &&
+          tool_polygon_sides(Tool::Octagon) == 8 && tool_polygon_sides(Tool::Square) == 0,
+          "added polygons declare their side count");
+    for (const Tool tool : {Tool::Triangle, Tool::Heptagon, Tool::Octagon}) {
+        Drawable figure;
+        figure.kind = tool;
+        figure.width = 4;
+        figure.points = {{10, 10}, {110, 110}};
+        const auto vertices = polygon_vertices(figure.points.front(), figure.points.back(),
+                                               tool_polygon_sides(tool));
+        check(vertices.size() == tool_polygon_sides(tool) &&
+              std::abs(vertices.front().y - 10.0F) < 0.001F,
+              "added polygons start at the top of their drag bounds");
+        for (std::size_t index = 0; index < vertices.size(); ++index) {
+            const PointF a = vertices[index];
+            const PointF b = vertices[(index + 1) % vertices.size()];
+            check(hit_test(figure, {(a.x + b.x) * 0.5F, (a.y + b.y) * 0.5F}, 1.0F),
+                  "every polygon edge, including the closing one, can be erased");
+        }
+        check(!hit_test(figure, {60, 65}, 1.0F), "added polygons are outlines, not filled");
+        check(is_drawing_tool(tool) && gesture_tool(tool, true, true, false, true) == tool,
+              "modifiers never replace an explicitly selected figure");
+    }
+    const auto triangle = polygon_vertices({110, 110}, {10, 10}, 3);
+    check(distance(triangle[1], {110, 110}) < 0.001F && distance(triangle[2], {10, 110}) < 0.001F,
+          "triangle fills the drag box from any drag direction");
+
+    const auto octagon = polygon_vertices({10, 10}, {110, 110}, 8);
+    check(std::abs(octagon[7].y - 10.0F) < 0.001F && std::abs(octagon[1].x - 110.0F) < 0.001F &&
+          std::abs(octagon[3].y - 110.0F) < 0.001F && std::abs(octagon[5].x - 10.0F) < 0.001F,
+          "octagon rests on flat sides that touch all four edges of the drag box");
+
+    Drawable square;
+    square.kind = Tool::Square;
+    square.width = 4;
+    square.points = {{10, 10}, {110, 110}};
+    check(hit_test(square, {10, 60}, 1.0F) && hit_test(square, {60, 110}, 1.0F) &&
+          !hit_test(square, {60, 60}, 1.0F), "square is selected by its four edges only");
+
+    Drawable up;
+    up.kind = Tool::CurvedArrow;
+    up.width = 4;
+    up.points = {{0, 0}, {100, 0}};
+    Drawable down = up;
+    down.kind = Tool::CurvedArrowDown;
+    const PointF low = cubic_bezier_point(curved_arrow_bezier(up), 0.5F);
+    const PointF high = cubic_bezier_point(curved_arrow_bezier(down), 0.5F);
+    check(low.y > 15.0F && std::abs(high.y + low.y) < 0.001F && std::abs(high.x - low.x) < 0.001F,
+          "the concave-down arrow mirrors the existing concave-up arrow");
+    check(down.bounds().contains(high) && down.bounds().top < -15.0F &&
+          hit_test(down, high, 2.0F) && !hit_test(down, low, 2.0F) && !hit_test(up, high, 2.0F),
+          "bounds and erasing follow the side each arrow bends to");
+}
+
 void test_history_limit() {
     Document document(2);
     document.add(line({0, 0}, {1, 1}));
@@ -566,6 +627,7 @@ int main() {
     test_focus_frames();
     test_simplification();
     test_modifier_gestures();
+    test_added_figures();
     test_history_limit();
     test_document_revision();
     test_zoom_viewport_transform();

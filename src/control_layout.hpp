@@ -15,7 +15,7 @@ inline constexpr int kLinearDesignWidth = 76;
 inline constexpr int kLinearDesignHeight = 676;
 inline constexpr int kLinearCollapsedHeight = 82;
 inline constexpr int kGeometryPanelDesignWidth = 366;
-inline constexpr int kGeometryPanelDesignHeight = 232;
+inline constexpr int kGeometryPanelDesignHeight = 292;
 inline constexpr RECT kGeometrySizeBounds{120, 8, 205, 36};
 inline constexpr RECT kGeometryPinBounds{211, 8, 305, 36};
 inline constexpr RECT kGeometryCloseBounds{313, 8, 349, 36};

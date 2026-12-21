@@ -1,6 +1,9 @@
-ELITE PEN 2.19.1 — EDICION PORTABLE
+ELITE PEN 2.20.0 — EDICION PORTABLE
 
-NUEVO 2.19.1: Cuentagotas en Colores personalizados para elegir cualquier pixel
+NUEVO 2.20.0: Triangulo, Cuadrado, Heptagono, Octagono y Flecha curva concava
+hacia abajo en Figuras, para el escritorio, las pizarras, el zoom y Board.
+
+DESDE 2.19.1: Cuentagotas en Colores personalizados para elegir cualquier pixel
 visible de tus monitores y guardarlo en Mis colores. Clic/Enter elige; Esc cancela.
 Icono luna/sol en la cabecera del panel de Board para alternar interfaz clara/oscura.
 Conserva el fondo del lienzo y recuerda tu elección al reiniciar.
@@ -33,11 +36,12 @@ CONTROLES PRINCIPALES
 - Papelera: limpiar; la accion se puede deshacer.
 - Texto: seleccionalo en Herramientas, pulsa el punto de insercion y escribe sobre la
   pantalla. Ctrl+Enter confirma y Esc cancela.
-- Figuras: Linea, Rectangulo, Elipse, Flecha, Flecha curva, Pentagono, Hexagono,
+- Figuras: Linea, Flecha, dos Flechas curvas (concava hacia arriba y hacia abajo),
+  Triangulo, Cuadrado, Rectangulo, Elipse, Pentagono, Hexagono, Heptagono, Octagono,
   Tacha (X), Chulito, Advertencia y Prohibido. Un clic coloca un simbolo; arrastrar
   ajusta su tamano. Shift mantiene ejes iguales. Usan el color y grosor actuales.
-- Todas las figuras tienen una accion propia en Configuracion > Atajos. Los dos
-  poligonos y los cuatro simbolos llegan Sin asignar. Pulsa el lapiz de la accion
+- Todas las figuras tienen una accion propia en Configuracion > Atajos. Los
+  poligonos, los simbolos y la curva hacia abajo llegan Sin asignar. Pulsa el lapiz de la accion
   y presiona la combinacion que emitira tu macropad (por ejemplo F13-F16).
   Se aceptan F1-F24 solas o combinaciones con Ctrl, Alt, Shift o Win.
   Cada simbolo se borra, deshace o rehace como un solo objeto.
@@ -168,7 +172,7 @@ Configuracion.
 
 SOPORTE
 -------
-Producto de Power Elite Studio. Version 2.19.1.
+Producto de Power Elite Studio. Version 2.20.0.
 Sitio oficial: https://powerelite.studio/
 Codigo fuente: https://github.com/powerelitestudio/elite-pen
 

@@ -1,4 +1,19 @@
-# Informe de calidad — Elite Pen 2.19.1
+# Informe de calidad — Elite Pen 2.20.0
+
+## Figuras nuevas y curva cóncava hacia abajo — 2.20.0
+
+Validación local: 2026-12-21 (America/Bogota).
+
+- Release compilada sin errores ni advertencias. Núcleo, preferencias, rendimiento CPU,
+  reconocimiento local, cuentagotas y 431 comprobaciones de Board aprobados.
+- `scripts/figures-smoke-test.ps1`: 74 comprobaciones sobre una copia aislada en modo
+  Lineal. Cada una de las 16 figuras se elige en el panel, se dibuja y se deshace en el
+  escritorio, y se dibuja en Board; guardar y reabrir conserva las 16. Mide en el PNG
+  exportado los lados del cuadrado y el sentido de cada flecha curva.
+- Capturas del panel y de Board revisadas. No mueve el puntero ni registra atajos.
+- Sin ejecutar: `ui-smoke-test.ps1` completo (actualizado a la nueva cuadrícula; mueve el
+  puntero y envía teclas reales), figuras nuevas dentro del zoom y lápiz físico XP-Pen.
+- Sin instalar ni publicar: no se generaron portable ni instalador de esta versión.
 
 ## Cuentagotas y tema rápido de Board — 2.19.1
 

@@ -1,4 +1,5 @@
 #include "elite_pen/board.hpp"
+#include <array>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -90,6 +91,28 @@ void model() {
     check(c.zoom == .03125F, "zoom lower bound");
     c.frame({-100, -50, 100, 50}, {1000, 800});
     check(c.to_view({0, 0}).x == 500, "frame centers content");
+}
+void figures() {
+    BoardDocument d;
+    const std::array tools{Tool::Triangle, Tool::Square, Tool::Heptagon, Tool::Octagon, Tool::CurvedArrowDown};
+    for (const auto tool : tools) {
+        BoardObject o;
+        o.ink.kind = tool;
+        o.ink.points = {{0, 0}, {100, 100}};
+        check(d.add(o), "board accepts every added figure");
+    }
+    BoardFile result;
+    std::string error;
+    check(decode_board(encode_board(file(d)), result, error) && result.objects.size() == tools.size(),
+          "added figures save and reopen");
+    for (std::size_t n = 0; n < result.objects.size(); ++n)
+        check(result.objects[n]->ink.kind == tools[n], "each figure keeps its kind");
+    for (const auto tool : {Tool::Focus, Tool::Board, static_cast<Tool>(static_cast<int>(kLastTool) + 1)}) {
+        BoardObject o;
+        o.ink.kind = tool;
+        o.ink.points = {{0, 0}, {100, 100}};
+        check(!valid_board_object(o), "non-drawing and unknown kinds stay rejected");
+    }
 }
 void serialization() {
     BoardDocument d;
@@ -228,6 +251,7 @@ void persistence() {
 } // namespace
 int main() {
     model();
+    figures();
     serialization();
     styled_text();
     persistence();

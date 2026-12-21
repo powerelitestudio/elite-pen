@@ -569,7 +569,7 @@ try {
         $null = [ElitePenUiNative]::SendMessage($settings, 0x0115, [IntPtr]7, $shortcutScrollbar)
         # Board actions now follow the zoom actions. Target the six-row zoom page
         # explicitly instead of assuming editable zoom is the last action overall.
-        $null = [ElitePenUiNative]::SendMessage($settings, 0x0115, [IntPtr]((74 -shl 16) -bor 4), $shortcutScrollbar)
+        $null = [ElitePenUiNative]::SendMessage($settings, 0x0115, [IntPtr]((79 -shl 16) -bor 4), $shortcutScrollbar)
         Assert-Ui ([ElitePenUiNative]::IsWindowVisible($firstHotkeyEditor) -and
                    [ElitePenUiNative]::WindowText($lastHotkey) -eq 'E') `
             'Shortcut list did not expose the configurable E action for editable zoom.'
@@ -863,7 +863,7 @@ try {
     $overlay = Wait-Window 'ElitePen.Overlay'
     Assert-Ui ($overlay -ne [IntPtr]::Zero) 'Overlay disappeared during UI test.'
 
-    # Eleven figures, including the four symbols, occupy three balanced rows.
+    # Sixteen figures, including the four symbols, fill a four-by-four grid.
     $null = [ElitePenUiNative]::SendMessage(
         $palette, 0x0312, [IntPtr]21, [IntPtr]::Zero)
     $fullTools = Wait-Window 'ElitePen.Tools'
@@ -875,10 +875,10 @@ try {
     if ($geometryPanel -ne [IntPtr]::Zero) {
         $geometryBounds = New-Object ElitePenUiNative+RECT
         $null = [ElitePenUiNative]::GetWindowRect($geometryPanel, [ref]$geometryBounds)
-        Assert-Ui (($geometryBounds.Bottom - $geometryBounds.Top) -eq 232) `
-            'Eleven geometry options were not arranged in the three-row panel.'
+        Assert-Ui (($geometryBounds.Bottom - $geometryBounds.Top) -eq 292) `
+            'Sixteen geometry options were not arranged in the four-row panel.'
         Save-WindowImage $geometryPanel 'geometry-panel.png'
-        Click-Window $geometryPanel 149 129
+        Click-Window $geometryPanel 81 189
         $selectedPentagon = [ElitePenUiNative]::SendMessage(
             $palette, 0x805A, [IntPtr]::Zero, [IntPtr]::Zero)
         Assert-Ui ($selectedPentagon.ToInt64() -eq 12) `
@@ -887,17 +887,18 @@ try {
         $null = [ElitePenUiNative]::SendMessage(
             $palette, 0x0312, [IntPtr]20, [IntPtr]::Zero)
         $geometryPanel = Wait-Window 'ElitePen.Geometry' 1000
-        Click-Window $geometryPanel 217 129
+        Click-Window $geometryPanel 149 189
         $selectedHexagon = [ElitePenUiNative]::SendMessage(
             $palette, 0x805A, [IntPtr]::Zero, [IntPtr]::Zero)
         Assert-Ui ($selectedHexagon.ToInt64() -eq 13) `
             'Hexagon option did not select the six-sided drawing tool.'
-        foreach ($symbolCell in @(@(285,129,14), @(115,189,15), @(183,189,16), @(251,189,17))) {
+        foreach ($symbolCell in @(@(81,249,14), @(149,249,15), @(217,249,16), @(285,249,17),
+                @(81,129,21), @(149,129,22), @(217,189,23), @(285,189,24), @(217,69,8), @(285,69,25))) {
             $null = [ElitePenUiNative]::SendMessage($palette, 0x0312, [IntPtr]20, [IntPtr]::Zero)
             Click-Window $geometryPanel $symbolCell[0] $symbolCell[1]
             Assert-Ui ([ElitePenUiNative]::SendMessage(
                 $palette, 0x805A, [IntPtr]::Zero, [IntPtr]::Zero).ToInt64() -eq $symbolCell[2]) `
-                "Geometry cell did not select symbol $($symbolCell[2])."
+                "Geometry cell did not select figure $($symbolCell[2])."
         }
     }
 
@@ -1731,11 +1732,11 @@ try {
         $figureBounds = New-Object ElitePenUiNative+RECT
         $null = [ElitePenUiNative]::GetWindowRect($geometryPanel, [ref]$figureBounds)
         $expectedWidth = [int][Math]::Round(366 * $figureScales[$index], [MidpointRounding]::AwayFromZero)
-        $expectedHeight = [int][Math]::Round(232 * $figureScales[$index], [MidpointRounding]::AwayFromZero)
+        $expectedHeight = [int][Math]::Round(292 * $figureScales[$index], [MidpointRounding]::AwayFromZero)
         Assert-Ui (($figureBounds.Right - $figureBounds.Left) -eq $expectedWidth -and
                    ($figureBounds.Bottom - $figureBounds.Top) -eq $expectedHeight) `
             "Figures size $index did not scale the full panel."
-        Click-Window $geometryPanel ([int](183 * $figureScales[$index])) ([int](189 * $figureScales[$index]))
+        Click-Window $geometryPanel ([int](217 * $figureScales[$index])) ([int](249 * $figureScales[$index]))
         Assert-Ui ([ElitePenUiNative]::SendMessage($palette,0x805A,[IntPtr]::Zero,[IntPtr]::Zero).ToInt64() -eq 16 -and
                    [ElitePenUiNative]::IsWindowVisible($geometryPanel)) `
             "Pinned figures lost scaled hit testing or closed after selection at size $index."
@@ -1777,7 +1778,7 @@ try {
     Assert-Ui ([ElitePenUiNative]::IsWindowVisible($geometryPanel) -and
                [ElitePenUiNative]::IsAboveClass($geometryPanel,'ElitePen.Zoom')) `
         'Live zoom covered the pinned figures panel.'
-    $null = [ElitePenUiNative]::SetCursorPos($draggedBounds.Left + 285,$draggedBounds.Top + 129)
+    $null = [ElitePenUiNative]::SetCursorPos($draggedBounds.Left + 81,$draggedBounds.Top + 249)
     [ElitePenUiNative]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero)
     [ElitePenUiNative]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero)
     Start-Sleep -Milliseconds 120
@@ -1816,7 +1817,7 @@ try {
     $null = [ElitePenUiNative]::GetWindowRect($geometryPanel,[ref]$restoredBounds)
     Assert-Ui ([ElitePenUiNative]::IsWindowVisible($geometryPanel) -and
                ($restoredBounds.Right - $restoredBounds.Left) -eq 1098 -and
-               ($restoredBounds.Bottom - $restoredBounds.Top) -eq 696 -and
+               ($restoredBounds.Bottom - $restoredBounds.Top) -eq 876 -and
                $restoredBounds.Left -eq $beforeRestart.Left -and
                $restoredBounds.Top -eq $beforeRestart.Top) `
         'Pinned figures did not restore visibility, 300 percent scale and position after restart.'
@@ -1851,7 +1852,7 @@ try {
         'The scaled close button did not hide the pinned panel.'
     $null = [ElitePenUiNative]::SendMessage($palette,0x0312,[IntPtr]20,[IntPtr]::Zero)
     Click-Window $geometryPanel (260 * 3) (22 * 3)
-    Click-Window $geometryPanel (183 * 3) (189 * 3)
+    Click-Window $geometryPanel (217 * 3) (249 * 3)
     Assert-Ui (-not [ElitePenUiNative]::IsWindowVisible($geometryPanel)) `
         'Unpinning did not restore automatic close after figure selection.'
     Assert-Ui (-not $process.HasExited) 'Application exited unexpectedly during UI checks.'
