@@ -230,7 +230,7 @@ int main() {
     expected.zoom_view = 2;
     expected.zoom_lens_diameter = 760;
     expected.zoom_invert = true;
-    expected.thickness = 12.0F;
+    expected.thickness = 100.0F; // The maximum rotary size must survive restart and JSON transfer.
     expected.color = kPurple;
     expected.hotkeys[static_cast<std::size_t>(HotkeyAction::Interact)] =
         {MOD_CONTROL | MOD_ALT, 'D'};

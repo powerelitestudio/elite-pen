@@ -1,6 +1,7 @@
 #include "elite_pen/core.hpp"
 #include "elite_pen/emoji.hpp"
 #include "elite_pen/focus.hpp"
+#include "elite_pen/style_steps.hpp"
 
 #include <array>
 #include <cstdlib>
@@ -618,6 +619,36 @@ void test_history_limit() {
 }  // namespace
 
 int main() {
+    check(step_thickness(2, -1) == 2 && step_thickness(100, 1) == 100,
+          "rotary thickness stops at 2 and 100 without wrapping");
+    check(step_thickness(4, 1) == 8 && step_thickness(16, 1) == 24,
+          "rotary thickness follows the visible Board presets before larger sizes");
+    check(step_thickness(7, 1) == 8 && step_thickness(7, -1) == 4,
+          "rotary thickness handles manually selected intermediate sizes");
+    float width = 2;
+    for (int n = 0; n < 25; ++n) width = step_thickness(width, 1);
+    check(width == 100, "continuous clockwise rotation saturates at maximum thickness");
+    for (int n = 0; n < 25; ++n) width = step_thickness(width, -1);
+    check(width == 2, "continuous counterclockwise rotation saturates at minimum thickness");
+    const std::array<Color, 2> favorites{{{210, 115, 84, 255}, {247, 137, 156, 255}}};
+    check(step_color(kBlack, favorites, -1) == kBlack,
+          "color stops at black");
+    check(step_color(kBlack, favorites, 1) == kRotaryColors[1],
+          "white follows black");
+    check(step_color(kRotaryColors.back(), favorites, 1) == favorites.front(),
+          "custom colors follow orange in saved order");
+    check(step_color(favorites.back(), favorites, 1) == favorites.back(),
+          "color stops at the final custom swatch");
+    check(step_color(favorites.front(), favorites, -1) == kRotaryColors.back(),
+          "counterclockwise returns from custom colors to orange");
+    check(step_color(kRotaryColors.back(), {}, 1) == kRotaryColors.back(),
+          "empty custom palette stops at orange");
+    check(style_wheel(true, true, false) == StyleWheel::Thickness &&
+          style_wheel(true, false, true) == StyleWheel::Color &&
+          style_wheel(true, false, false) == StyleWheel::None &&
+          style_wheel(false, true, false) == StyleWheel::None &&
+          style_wheel(true, true, true) == StyleWheel::None,
+          "style wheel preserves Ctrl-zoom, Shift-pan and unrelated modifier chords");
     test_document_history();
     test_erase_and_redo_invalidation();
     test_compound_erase();

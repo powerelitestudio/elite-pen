@@ -2,6 +2,7 @@
 
 #include "elite_pen/core.hpp"
 #include "elite_pen/board.hpp"
+#include "elite_pen/style_steps.hpp"
 #include "control_layout.hpp"
 #include "graphics.hpp"
 #include "history_shortcuts.hpp"
@@ -1410,6 +1411,8 @@ public:
     void set_color(Color color);
     void set_thickness(float thickness);
     void adjust_thickness_step(int direction);
+    void adjust_color_step(int direction);
+    bool handle_style_wheel(WPARAM wparam);
     void toggle_visibility();
     void toggle_whiteboard();
     void toggle_blackboard();
@@ -2471,13 +2474,7 @@ bool WindowBase::initialize_surface(GraphicsDevice& graphics) {
 }
 
 LRESULT WindowBase::handle_message(UINT message, WPARAM wparam, LPARAM lparam) {
-    if (message == WM_MOUSEWHEEL &&
-        (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 &&
-        (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0) {
-        const SHORT delta = GET_WHEEL_DELTA_WPARAM(wparam);
-        if (delta != 0) controller_.adjust_thickness_step(delta > 0 ? 1 : -1);
-        return 0;
-    }
+    if (message == WM_MOUSEWHEEL && controller_.handle_style_wheel(wparam)) return 0;
     if (message == WM_TIMER && wparam == Surface::kPresentRetryTimer) {
         KillTimer(window_, Surface::kPresentRetryTimer);
         invalidate();
@@ -5481,7 +5478,7 @@ bool SettingsWindow::initialize() {
     title_ = CreateWindowW(L"STATIC", L"ELITE PEN", WS_CHILD | WS_VISIBLE,
                            31, 12, 473, 30, window_, nullptr,
                            GetModuleHandleW(nullptr), nullptr);
-    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.21.0",
+    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.21.1",
                               WS_CHILD | WS_VISIBLE, 32, 40, 473, 20, window_, nullptr,
                               GetModuleHandleW(nullptr), nullptr);
     chrome_close_ = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP |
@@ -5633,7 +5630,7 @@ bool SettingsWindow::initialize() {
                                     reinterpret_cast<HMENU>(4300),
                                     GetModuleHandleW(nullptr), nullptr);
     help_ = CreateWindowW(L"STATIC",
-        L"Ayuda de Elite Pen 2.21.0. Anotación, pizarra, captura y zoom para Windows. "
+        L"Ayuda de Elite Pen 2.21.1. Anotación, pizarra, captura y zoom para Windows. "
         L"Código abierto bajo Apache License 2.0. Desarrollado por Power Elite Studio.",
         WS_CHILD | SS_OWNERDRAW, 24, 119, 540, 400, window_,
         reinterpret_cast<HMENU>(4105), GetModuleHandleW(nullptr), nullptr);
@@ -5883,7 +5880,7 @@ void SettingsWindow::paint_help(HDC dc, RECT bounds) {
     SelectObject(dc, small_font_);
     SetTextColor(dc, theme_colorref(theme.text_muted));
     RECT version{bounds.left, bounds.top + 73, bounds.right, bounds.top + 94};
-    DrawTextW(dc, L"Version 2.21.0 · Windows 10 y 11 · x64", -1, &version,
+    DrawTextW(dc, L"Version 2.21.1 · Windows 10 y 11 · x64", -1, &version,
               DT_LEFT | DT_SINGLELINE | DT_VCENTER);
 
     SelectObject(dc, body_font_);
@@ -7356,6 +7353,7 @@ LRESULT ZoomInkWindow::handle_message(UINT message, WPARAM wparam, LPARAM lparam
             if (!pointer_active_) finish_gesture(local_point(lparam), wparam);
             return 0;
         case WM_MOUSEWHEEL:
+            if (controller_.handle_style_wheel(wparam)) return 0;
             if (edit_mode_) {
                 const bool control = (GET_KEYSTATE_WPARAM(wparam) & MK_CONTROL) != 0 ||
                                      (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
@@ -7832,6 +7830,7 @@ LRESULT ZoomEditToolbarWindow::handle_message(UINT message, WPARAM wparam,
             execute(command_at({GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)}));
             return 0;
         case WM_MOUSEWHEEL:
+            if (controller_.handle_style_wheel(wparam)) return 0;
             owner_.adjust_zoom(GET_WHEEL_DELTA_WPARAM(wparam) > 0 ? 0.25F : -0.25F);
             return 0;
         case WM_KEYDOWN:
@@ -9077,6 +9076,7 @@ LRESULT ZoomWindow::handle_message(UINT message, WPARAM wparam, LPARAM lparam) {
             refresh_source();
             return 0;
         case WM_MOUSEWHEEL: {
+            if (controller_.handle_style_wheel(wparam)) return 0;
             const bool control = (GET_KEYSTATE_WPARAM(wparam) & MK_CONTROL) != 0 ||
                                  (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
             const bool shift = (GET_KEYSTATE_WPARAM(wparam) & MK_SHIFT) != 0 ||
@@ -9461,19 +9461,35 @@ void Controller::set_thickness(float thickness) {
 }
 
 void Controller::adjust_thickness_step(int direction) {
-    float next = state_.thickness;
-    if (direction > 0) {
-        const auto found = std::upper_bound(
-            kThicknessSteps.begin(), kThicknessSteps.end(), state_.thickness + 0.001F);
-        next = found == kThicknessSteps.end() ? kThicknessSteps.back() : *found;
-    } else if (direction < 0) {
-        const auto found = std::lower_bound(
-            kThicknessSteps.begin(), kThicknessSteps.end(), state_.thickness - 0.001F);
-        next = found == kThicknessSteps.begin() ? kThicknessSteps.front() : *(found - 1);
-    }
+    const float next = step_thickness(state_.thickness, direction);
     if (std::abs(next - state_.thickness) < 0.001F) return;
     set_thickness(next);
     save_preferences();
+}
+
+void Controller::adjust_color_step(int direction) {
+    const auto next = step_color(state_.color, preferences_.custom_colors, direction);
+    if (next == state_.color) return;
+    set_color(next);
+    if (colors_) colors_->invalidate();
+    save_preferences();
+}
+
+bool Controller::handle_style_wheel(WPARAM wparam) {
+    const bool control = (GET_KEYSTATE_WPARAM(wparam) & MK_CONTROL) != 0 ||
+                         (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+    const bool shift = (GET_KEYSTATE_WPARAM(wparam) & MK_SHIFT) != 0 ||
+                       (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0 ||
+                     (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+    const bool meta = ((GetAsyncKeyState(VK_LWIN) | GetAsyncKeyState(VK_RWIN)) & 0x8000) != 0;
+    const auto action = style_wheel(control, shift, alt, meta);
+    if (action == StyleWheel::None) return false;
+    const auto delta = GET_WHEEL_DELTA_WPARAM(wparam);
+    if (!delta) return true;
+    if (action == StyleWheel::Thickness) adjust_thickness_step(delta > 0 ? 1 : -1);
+    else adjust_color_step(delta > 0 ? 1 : -1);
+    return true;
 }
 
 void Controller::toggle_visibility() {

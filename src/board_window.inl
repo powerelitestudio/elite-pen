@@ -2,8 +2,7 @@
 namespace board_ui {
 constexpr UINT_PTR kSaveTimer = 0xB01, kCaptureTimer = 0xB02, kRecognitionTimer = 0xB03;
 constexpr UINT kQa = WM_APP + 200;
-constexpr std::array<Color, 8> kColors{
-    {kBlack, {255, 255, 255, 255}, kYellow, kBlue, kRed, kGreen, kPurple, {249, 115, 22, 255}}};
+constexpr auto kColors = kRotaryColors;
 constexpr std::array<float, 4> kWidths{2, 4, 8, 16};
 // Figures with their own panel button; the Figuras menu lists all of them.
 constexpr std::array<std::pair<int, Tool>, 10> kPanelShapes{{{26, Tool::Rectangle},
@@ -2771,6 +2770,29 @@ LRESULT BoardWindow::handle_message(UINT message, WPARAM wparam, LPARAM lparam) 
             cancel();
         return 0;
     case WM_MOUSEWHEEL: {
+        const bool control = (GET_KEYSTATE_WPARAM(wparam) & MK_CONTROL) != 0 || board_ui::down(VK_CONTROL);
+        const bool shift = (GET_KEYSTATE_WPARAM(wparam) & MK_SHIFT) != 0 || board_ui::down(VK_SHIFT);
+        const bool meta = board_ui::down(VK_LWIN) || board_ui::down(VK_RWIN);
+        const auto style = style_wheel(control, shift, board_ui::down(VK_MENU), meta);
+        if (style != StyleWheel::None) {
+            // This window owns its drawing style independently of the overlay.
+            // Consume before toolbar scrolling, Shift-pan or the normal zoom.
+            if (drag_ != Drag::None) return 0;
+            const auto delta = GET_WHEEL_DELTA_WPARAM(wparam);
+            if (!delta) return 0;
+            const int direction = delta > 0 ? 1 : -1;
+            if (style == StyleWheel::Thickness) {
+                const float next = step_thickness(thickness_, direction);
+                if (std::abs(next - thickness_) < .001F) return 0;
+                thickness_ = next;
+            } else {
+                const auto next = step_color(color_, controller_.preferences().custom_colors, direction);
+                if (next == color_) return 0;
+                color_ = next;
+            }
+            changed(); // Redraws the same selected swatch/trace controls as a click.
+            return 0;
+        }
         POINT p{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
         ScreenToClient(window_, &p);
         const float delta = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wparam)) / WHEEL_DELTA;

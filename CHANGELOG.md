@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 2.21.1 — 2026-12-23 (ajuste local del estudio)
+
+- Ctrl+Mayús+rueda cambia el grosor de 2 a 100 px en Board, escritorio y Zoom, con pasos que incluyen los cuatro trazos visibles de Board. Ya no desplaza el lienzo al recibir esa combinación.
+- Ctrl+Alt+rueda recorre los ocho colores de Board y los colores personalizados guardados. Selección visible y límites sin vuelta al inicio.
+- Se mantienen el zoom, el paneo con Shift y los documentos y estilos independientes de Board y del escritorio. El grosor del escritorio conserva hasta 100 px al reiniciar o importar preferencias.
+
 ## 2.21.0 — 2026-12-21
 
 - Nueva fila de figuras en la caja de herramientas de Board, debajo de Rectángulo, Elipse, Flecha y Línea: Triángulo, Hexágono, Heptágono, Octágono, Curva arriba y Curva abajo. Un solo clic, sin abrir el menú Figuras.

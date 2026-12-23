@@ -179,7 +179,7 @@ Preferences PreferencesStore::load() const {
     result.zoom_lens_diameter = std::clamp(
         read_int(path_, L"ZoomLensDiameter", 520), 280, 960);
     result.zoom_invert = read_int(path_, L"ZoomInvert", 0) != 0;
-    result.thickness = std::clamp(read_float(path_, L"Thickness", 4.0F), 1.0F, 40.0F);
+    result.thickness = std::clamp(read_float(path_, L"Thickness", 4.0F), 1.0F, 100.0F);
     result.color = read_color(path_, kBlack);
     wchar_t colors[160]{};
     GetPrivateProfileStringW(L"ElitePen", L"CustomColors", L"", colors, 160, path_.c_str());

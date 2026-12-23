@@ -10,7 +10,8 @@ pantalla para Windows, desarrollada por [Power Elite Studio](https://powerelite.
 Permite explicar sobre cualquier aplicación sin convertir la presentación en una
 sucesión de ventanas y menús.
 
-> **Estado:** acceso anticipado. La versión 2.21.0 añade a Board una fila de acceso
+> **Estado:** acceso anticipado. La versión 2.21.1 permite controlar grosor y color
+> por perillas en el escritorio, Zoom y Board. La versión 2.21.0 añade una fila de acceso
 > directo a sus figuras más usadas. Desde 2.20.0 incluye triángulo, cuadrado,
 > heptágono, octágono y flecha curva cóncava hacia abajo. Conserva el cuentagotas,
 > el cambio rápido claro/oscuro en Board, los colores personalizados
@@ -33,6 +34,15 @@ valida 5.000 trazos, cuadros en caché, dibujo activo, paneo del Zoom editable,
 memoria y rutas de compatibilidad.
 
 ## Pizarra editable — Whiteboard / Blackboard
+
+Las perillas pueden emitir **Ctrl+Mayús+rueda** para el grosor y
+**Ctrl+Alt+rueda** para el color. Sitúa el cursor sobre el lienzo o los controles
+de Elite Pen. El grosor recorre 2, 4, 8, 16, 24, 32, 48, 64, 80 y 100 px;
+el color recorre negro, blanco, amarillo, azul, rojo, verde, morado, naranja
+y los favoritos guardados, en ese orden. La selección se refleja en el panel
+y se detiene en ambos extremos. La rueda normal y Ctrl+rueda conservan el zoom;
+Shift+rueda conserva el desplazamiento horizontal de Board. El color y grosor
+de Board siguen siendo independientes de los del escritorio.
 
 Abre **Herramientas > Pizarra editable**. Es una ventana independiente que puedes
 mover a otro monitor, maximizar o minimizar. Tus anotaciones del escritorio y los
