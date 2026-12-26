@@ -82,6 +82,12 @@ Invoke-Compiler ($common + @(
     '-static', '-pthread', '-lole32', '-loleaut32', '-luuid'
 ))
 
+Invoke-Compiler ($common + @(
+    (Join-Path $repoRoot 'tests\koolertron_rgb_tests.cpp'),
+    '-o', (Join-Path $outputDirectory 'elite-pen-rgb-tests.exe'),
+    '-static', '-pthread', '-lshell32', '-lhid', '-lsetupapi'
+))
+
 $wgcCaptureExecutable = Join-Path $outputDirectory 'wgc-capture.exe'
 Invoke-Compiler ($common + @(
     (Join-Path $repoRoot 'src\screen_color_picker.cpp'),
@@ -116,7 +122,8 @@ if (-not $TestsOnly) {
         $libraries = @(
             '-ld2d1', '-ldwrite', '-ld3d11', '-ldxgi', '-ldcomp', '-ldwmapi',
             '-lcomctl32', '-lcomdlg32', '-lshell32', '-lole32', '-loleaut32', '-luuid',
-            '-lshlwapi', '-luxtheme', '-lwindowscodecs', '-luser32', '-lgdi32', '-lkernel32'
+            '-lshlwapi', '-luxtheme', '-lwindowscodecs', '-luser32', '-lgdi32', '-lkernel32',
+            '-lhid', '-lsetupapi'
         )
         $linkFlags = @('-municode', '-mwindows', '-static', '-Wl,--gc-sections')
         Invoke-Compiler ($common + @((Join-Path $repoRoot 'src\core.cpp')) +

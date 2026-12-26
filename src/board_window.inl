@@ -383,6 +383,7 @@ class BoardWindow final : public WindowBase {
     }
     void show();
     void hide();
+    Color selected_color() const noexcept { return color_; }
     bool active() const noexcept {
         return capturing_ || (window_ && IsWindowVisible(window_) && !IsIconic(window_));
     }
@@ -824,6 +825,7 @@ void BoardWindow::show() {
     controller_.sync_board_visibility();
     SetForegroundWindow(window_);
     SetFocus(window_);
+    publish_external_color(color_, "board");
     invalidate();
 }
 void BoardWindow::hide() {
@@ -849,6 +851,7 @@ void BoardWindow::hide() {
     }
     ShowWindow(window_, SW_HIDE);
     controller_.sync_board_visibility();
+    publish_external_color(controller_.state().color, "desktop");
 }
 void BoardWindow::error(const std::string &value) {
     status_ = board_ui::wide(value);
@@ -856,6 +859,7 @@ void BoardWindow::error(const std::string &value) {
     MessageBoxW(window_, status_.c_str(), L"Pizarra de Elite Pen", MB_OK | MB_ICONERROR);
 }
 void BoardWindow::changed(const wchar_t *status) {
+    if (active()) publish_external_color(color_, "board");
     ++change_;
     last_edit_ = monotonic_milliseconds();
     if (status)
@@ -2645,6 +2649,8 @@ LRESULT BoardWindow::handle_message(UINT message, WPARAM wparam, LPARAM lparam) 
         controller_.sync_board_visibility();
         return 0;
     case WM_SHOWWINDOW:
+        publish_external_color(wparam ? color_ : controller_.state().color,
+                               wparam ? "board" : "desktop");
         invalidate();
         break;
     case WM_GETMINMAXINFO: {
@@ -3244,6 +3250,7 @@ void Controller::sync_board_visibility() {
     if (shutting_down_)
         return;
     if (board_active()) {
+        publish_external_color(board_->selected_color(), "board");
         if (board_hidden_windows_.empty()) {
             const std::array<HWND, 7> windows{
                 {palette_ ? palette_->hwnd() : nullptr, tools_ ? tools_->hwnd() : nullptr,
@@ -3259,6 +3266,7 @@ void Controller::sync_board_visibility() {
         for (const auto &overlay : overlays_)
             ShowWindow(overlay->hwnd(), SW_HIDE);
     } else {
+        publish_external_color(state_.color, "desktop");
         for (const auto window : board_hidden_windows_)
             if (IsWindow(window))
                 ShowWindow(window, SW_SHOWNOACTIVATE);

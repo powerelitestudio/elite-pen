@@ -9,6 +9,7 @@
 #include "preferences.hpp"
 #include "color_dialog.hpp"
 #include "board_recognition.hpp"
+#include "external_color.hpp"
 #include <dwrite_3.h>
 
 #include <windows.h>
@@ -75,6 +76,7 @@ constexpr UINT kQaQueryZoomSourceFocusYMessage = WM_APP + 103;
 constexpr UINT kQaQueryThemeMessage = WM_APP + 104;
 constexpr UINT kQaPopulateStressDocumentMessage = WM_APP + 105;
 constexpr UINT kThicknessWheelMessage = WM_APP + 106;
+constexpr UINT kGlobalColorWheelMessage = WM_APP + 180;
 constexpr UINT kQaQueryThicknessWheelRouteMessage = WM_APP + 107;
 constexpr UINT kQaQueryGlobalHotkeysMessage = WM_APP + 108;
 constexpr UINT kQaQueryZoomViewMessage = WM_APP + 109;
@@ -1470,6 +1472,9 @@ public:
 
 private:
     static Controller* history_hook_owner_;
+    static Controller* color_wheel_owner_;
+    static LRESULT CALLBACK color_wheel_proc(int code, WPARAM wparam, LPARAM lparam);
+    bool install_color_wheel_hook();
     static LRESULT CALLBACK history_hook_proc(int code, WPARAM wparam, LPARAM lparam);
     bool install_history_hook();
     static BOOL CALLBACK collect_monitor(HMONITOR monitor, HDC, LPRECT, LPARAM data);
@@ -1493,6 +1498,7 @@ private:
     std::unique_ptr<BoardWindow> board_;
     std::vector<HWND> board_hidden_windows_;
     HHOOK history_hook_{};
+    HHOOK color_wheel_hook_{};
     HistoryShortcutRouter history_keys_;
     bool qa_history_keys_{};
     bool shutting_down_{};
@@ -3518,6 +3524,10 @@ LRESULT PaletteWindow::handle_message(UINT message, WPARAM wparam, LPARAM lparam
         case kThicknessWheelMessage:
             controller_.adjust_thickness_step(wparam != 0 ? 1 : -1);
             return 0;
+        case kGlobalColorWheelMessage:
+            if (!controller_.board_active())
+                controller_.adjust_color_step(wparam != 0 ? 1 : -1);
+            return 0;
         case WM_TIMER:
             if (wparam == 20) {
                 const bool down = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
@@ -5478,7 +5488,7 @@ bool SettingsWindow::initialize() {
     title_ = CreateWindowW(L"STATIC", L"ELITE PEN", WS_CHILD | WS_VISIBLE,
                            31, 12, 473, 30, window_, nullptr,
                            GetModuleHandleW(nullptr), nullptr);
-    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.21.1",
+    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.21.4",
                               WS_CHILD | WS_VISIBLE, 32, 40, 473, 20, window_, nullptr,
                               GetModuleHandleW(nullptr), nullptr);
     chrome_close_ = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP |
@@ -5630,7 +5640,7 @@ bool SettingsWindow::initialize() {
                                     reinterpret_cast<HMENU>(4300),
                                     GetModuleHandleW(nullptr), nullptr);
     help_ = CreateWindowW(L"STATIC",
-        L"Ayuda de Elite Pen 2.21.1. Anotación, pizarra, captura y zoom para Windows. "
+        L"Ayuda de Elite Pen 2.21.4. Anotación, pizarra, captura y zoom para Windows. "
         L"Código abierto bajo Apache License 2.0. Desarrollado por Power Elite Studio.",
         WS_CHILD | SS_OWNERDRAW, 24, 119, 540, 400, window_,
         reinterpret_cast<HMENU>(4105), GetModuleHandleW(nullptr), nullptr);
@@ -5880,7 +5890,7 @@ void SettingsWindow::paint_help(HDC dc, RECT bounds) {
     SelectObject(dc, small_font_);
     SetTextColor(dc, theme_colorref(theme.text_muted));
     RECT version{bounds.left, bounds.top + 73, bounds.right, bounds.top + 94};
-    DrawTextW(dc, L"Version 2.21.1 · Windows 10 y 11 · x64", -1, &version,
+    DrawTextW(dc, L"Version 2.21.4 · Windows 10 y 11 · x64", -1, &version,
               DT_LEFT | DT_SINGLELINE | DT_VCENTER);
 
     SelectObject(dc, body_font_);
@@ -9159,6 +9169,38 @@ void Controller::create_overlays(std::wstring& error) {
 }
 
 Controller* Controller::history_hook_owner_ = nullptr;
+Controller* Controller::color_wheel_owner_ = nullptr;
+
+LRESULT CALLBACK Controller::color_wheel_proc(int code, WPARAM wparam, LPARAM lparam) {
+    auto* owner = color_wheel_owner_;
+    if (code == HC_ACTION && wparam == WM_MOUSEWHEEL && owner &&
+        !owner->shutting_down_ && owner->palette_ && !owner->board_active() &&
+        IsWindowEnabled(owner->palette_->hwnd()) &&
+        !(owner->settings_ && IsWindowVisible(owner->settings_->hwnd())) &&
+        !(owner->text_input_ && owner->text_input_->active())) {
+        const bool control = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+        const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+        const bool alt = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+        const bool meta = ((GetAsyncKeyState(VK_LWIN) | GetAsyncKeyState(VK_RWIN)) & 0x8000) != 0;
+        if (style_wheel(control, shift, alt, meta) == StyleWheel::Color) {
+            const auto* event = reinterpret_cast<const MSLLHOOKSTRUCT*>(lparam);
+            const auto delta = static_cast<short>(HIWORD(event->mouseData));
+            if (delta && PostMessageW(owner->palette_->hwnd(), kGlobalColorWheelMessage,
+                                      delta > 0 ? 1 : 0, 0)) return 1;
+        }
+    }
+    return CallNextHookEx(nullptr, code, wparam, lparam);
+}
+
+bool Controller::install_color_wheel_hook() {
+    wchar_t qa[2]{};
+    if (GetEnvironmentVariableW(L"ELITE_PEN_QA_INSTANCE_ID", qa, 2)) return true;
+    color_wheel_owner_ = this;
+    color_wheel_hook_ = SetWindowsHookExW(WH_MOUSE_LL, color_wheel_proc,
+                                         GetModuleHandleW(nullptr), 0);
+    if (!color_wheel_hook_) color_wheel_owner_ = nullptr;
+    return color_wheel_hook_ != nullptr;
+}
 
 bool Controller::history_shortcuts_active() const {
     if (shutting_down_ || !palette_ || !IsWindowEnabled(palette_->hwnd()) ||
@@ -9243,6 +9285,7 @@ bool Controller::initialize(std::wstring& error) {
     preferences_ = preferences_store_.load();
     g_ui_theme = preferences_.theme;
     state_.color = preferences_.color;
+    publish_external_color(state_.color, "desktop");
     state_.thickness = preferences_.thickness;
     state_.zoom_factor = preferences_.zoom_factor;
     state_.tool = preferences_.start_in_interact_mode ? Tool::Interact : Tool::Pen;
@@ -9308,6 +9351,10 @@ bool Controller::initialize(std::wstring& error) {
         palette_->show_notification(L"Atajos de historial",
             L"No se pudo activar Ctrl+Z / Ctrl+Y. Usa los atajos globales de Configuración.");
     }
+    if (!install_color_wheel_hook()) {
+        palette_->show_notification(L"Perilla de color",
+            L"No se pudo activar la recepción global. Puedes elegir el color en el panel.");
+    }
     if (preferences_.geometry_pinned && preferences_.geometry_visible)
         geometry_->toggle_geometry_near(palette_->hwnd());
     if (preferences_.emoji_pinned && preferences_.emoji_visible)
@@ -9328,6 +9375,9 @@ int Controller::message_loop() {
 void Controller::shutdown() {
     if (shutting_down_) return;
     shutting_down_ = true;
+    if (color_wheel_hook_) { UnhookWindowsHookEx(color_wheel_hook_); color_wheel_hook_ = nullptr; }
+    if (color_wheel_owner_ == this) color_wheel_owner_ = nullptr;
+    kool_rgb::bridge().stop();
     if (history_hook_) {
         UnhookWindowsHookEx(history_hook_);
         history_hook_ = nullptr;
@@ -9372,6 +9422,7 @@ void Controller::invalidate_preview() {
 }
 
 void Controller::invalidate_all() {
+    if (!board_active()) publish_external_color(state_.color, "desktop");
     invalidate_document();
     if (palette_) palette_->invalidate();
     if (geometry_ && geometry_->visible()) geometry_->invalidate();
@@ -9448,6 +9499,7 @@ void Controller::set_tool(Tool tool) {
 void Controller::set_color(Color color) {
     state_.color = color;
     preferences_.color = color;
+    if (!board_active()) publish_external_color(color, "desktop");
     if (state_.tool == Tool::Interact || state_.tool == Tool::Eraser) set_tool(Tool::Pen);
     if (text_input_) text_input_->update_style(state_.color, state_.thickness);
     if (palette_) palette_->invalidate();

@@ -25,5 +25,8 @@ $preferencesExecutable = Join-Path $repoRoot "build\$($Configuration.ToLowerInva
 & $preferencesExecutable
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+& (Join-Path $repoRoot "build\$($Configuration.ToLowerInvariant())\elite-pen-rgb-tests.exe")
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 & (Join-Path $repoRoot "build\$($Configuration.ToLowerInvariant())\elite-pen-picker-tests.exe")
 exit $LASTEXITCODE

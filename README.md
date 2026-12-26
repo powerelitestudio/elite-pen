@@ -472,3 +472,36 @@ La pizarra mantiene el estilo de los documentos que abres; la fuente preferida
 exportada es la elegida desde las opciones de texto y se usa al comenzar una sesión
 sin recuperación previa. Importar preferencias actualiza la fuente de los próximos
 textos sin cambiar los objetos existentes.
+
+### Koolertron: iluminación ligada al color de tinta (2.21.4)
+
+Integración local optativa para HCY-K016, USB `0816:2475`, perfil 1. Crear el
+archivo `external-color.enabled` en `%LOCALAPPDATA%\Power Elite Studio\Elite Pen`
+antes de abrir Elite Pen. La aplicación inicia su propio trabajador de luces;
+no requiere Python, navegador, tareas programadas ni un programa al iniciar Windows.
+Sigue el color real en escritorio y pizarra, al usar perilla, mouse, atajos o
+colores personalizados. Negro (`kBlack` o RGB 0,0,0) apaga los LED; los demás
+colores oscuros personalizados se conservan. Los LED no son una referencia
+colorimétrica de la pantalla.
+
+La salida de luces aplica una curva de canales de 2.2 conservando el canal de
+mayor intensidad para reducir la mezcla blanquecina que hacía rosado al rojo.
+Esta corrección solo afecta a los LED, no a los colores de la tinta. La perilla
+se recibe globalmente como Ctrl+Alt+rueda en escritorio, sin cambiar su macro;
+cuando Board está activo se deja que Board procese esa combinación una sola vez.
+
+Solo se permiten los comandos HID 5, 10, 11, 18 y 19: información y luces.
+No existen comandos de escritura de teclas, macros, perfiles o firmware en el
+puente. Las 16 teclas, los tres giros y sus clics quedan fuera de su alcance.
+Comprueba la interfaz vendor y las longitudes de informes antes de abrirla.
+Si el dispositivo falta, espera y reintenta; suspende las luces sincronizadas
+en otros perfiles y las recupera al volver al perfil 1.
+
+Al cerrar Elite Pen, verifica la restauración de las luces anteriores. El archivo
+`koolertron-rgb-recovery.bin` conserva esas luces en caso de desconexión o cierre
+inesperado y se elimina solo después de restaurarlas. No borrar ese archivo para
+desactivar la función: retirar `external-color.enabled` con la aplicación abierta
+permite que restaure las luces; después se puede cerrar normalmente.
+`koolertron-rgb-status.json` indica following, waiting-device, other-profile,
+disabled o stopped-restored. `external-color.json` solo incluye RGB, modo y PID;
+no contiene dibujos ni texto. Los archivos son locales.

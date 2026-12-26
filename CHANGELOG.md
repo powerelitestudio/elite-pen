@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 2.21.4 — 2026-12-26 (integración local del estudio)
+
+- Koolertron HCY-K016: sincronización nativa optativa de iluminación con la tinta de escritorio y Board. Se activa con Elite Pen y restaura las luces anteriores al salir; no requiere auxiliar Python ni Inicio de Windows.
+- Canal de luces limitado a lectura de información y escritura de iluminación: no escribe teclas, macros, perfiles ni firmware. Diario local para recuperar luces originales tras una desconexión o cierre inesperado.
+- Recepción global de Ctrl+Alt+rueda en escritorio para que la perilla de color funcione también sobre otras ventanas; Board conserva su recepción propia. No se cambia la macro del dispositivo.
+- Corrección de respuesta por canal para distinguir mejor rojo y rosa en los LED, sin cambiar la tinta de los documentos. Negro apaga los LED; colores personalizados compatibles.
+- Las versiones locales 2.21.2 y 2.21.3 se conservan como etapas de comprobación, sustituidas por este ajuste.
+
 ## 2.21.1 — 2026-12-23 (ajuste local del estudio)
 
 - Ctrl+Mayús+rueda cambia el grosor de 2 a 100 px en Board, escritorio y Zoom, con pasos que incluyen los cuatro trazos visibles de Board. Ya no desplaza el lienzo al recibir esa combinación.
