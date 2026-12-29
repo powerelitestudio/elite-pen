@@ -22,6 +22,55 @@ std::string json_string(const std::string& value) {
     }
     return result + '"';
 }
+std::string hotkey_value(HotkeyBinding binding) {
+    return std::to_string(binding.modifiers) + ',' + std::to_string(binding.virtual_key);
+}
+std::optional<HotkeyBinding> hotkey_from(const std::string& value) {
+    unsigned modifiers{}, key{};
+    const char* end = value.data() + value.size();
+    const auto first = std::from_chars(value.data(), end, modifiers);
+    if (first.ec != std::errc{} || first.ptr == end || *first.ptr != ',') return std::nullopt;
+    const auto second = std::from_chars(first.ptr + 1, end, key);
+    if (second.ec != std::errc{} || second.ptr != end || key > 0xFE ||
+        (modifiers & ~static_cast<unsigned>(MOD_ALT | MOD_CONTROL | MOD_SHIFT | MOD_WIN)) ||
+        (!key && modifiers)) return std::nullopt;
+    return HotkeyBinding{modifiers, key};
+}
+// "off" is a key the user switched off. Neither a missing line nor 0,0 can empty one.
+constexpr const char* kKoolertronOff = "off";
+SettingsMap profile_values(const KoolertronProfile& profile) {
+    SettingsMap result{{"Version", "1"}, {"Enabled", profile.enabled ? "1" : "0"}};
+    for (std::size_t slot = 0; slot < kKoolertronMap.size(); ++slot) {
+        const auto key = "K" + std::to_string(kKoolertronMap[slot].number);
+        result[key] = profile.keys[slot].virtual_key ? hotkey_value(profile.keys[slot]) : kKoolertronOff;
+        result["General" + key] = hotkey_value(profile.general[slot]);
+    }
+    return result;
+}
+// Reads what it can and says whether every value was understood.
+bool read_profile_values(const SettingsMap& values, KoolertronProfile& profile) {
+    profile = {};
+    const auto version = values.find("Version"), enabled = values.find("Enabled");
+    if (version == values.end() || version->second != "1" || enabled == values.end() ||
+        (enabled->second != "0" && enabled->second != "1")) return false;
+    profile.configured = true;
+    profile.enabled = enabled->second == "1";
+    std::size_t understood = 2;
+    for (std::size_t slot = 0; slot < kKoolertronMap.size(); ++slot) {
+        const auto key = "K" + std::to_string(kKoolertronMap[slot].number);
+        if (const auto found = values.find(key); found != values.end()) {
+            const auto binding = hotkey_from(found->second);
+            if (found->second == kKoolertronOff) { profile.keys[slot] = {}; ++understood; }
+            else if (binding && binding->virtual_key) { profile.keys[slot] = *binding; ++understood; }
+        }
+        profile.general[slot] = kDefaultHotkeys[koolertron_action(slot)];
+        if (const auto found = values.find("General" + key); found != values.end())
+            if (const auto binding = hotkey_from(found->second)) { profile.general[slot] = *binding; ++understood; }
+    }
+    const auto before = profile;
+    sanitize_koolertron_profile(profile);
+    return understood == values.size() && profile == before;
+}
 struct SettingsJsonReader {
     std::string_view text;
     std::size_t at{};
@@ -74,7 +123,18 @@ struct SettingsJsonReader {
         }
         return false;
     }
-    bool read(SettingsMap& settings) {
+    bool object(SettingsMap& entries) {
+        if (!take('{')) return false;
+        do {
+            std::string name, value;
+            if (!string(name) || !take(':') || !string(value) ||
+                name.empty() || name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") != std::string::npos ||
+                !entries.emplace(name, value).second || entries.size() > 512) return false;
+        } while (take(','));
+        return take('}');
+    }
+    // The Koolertron section is optional: files from other versions do not have it.
+    bool read(SettingsMap& settings, SettingsMap& koolertron) {
         if (text.starts_with("\xEF\xBB\xBF")) at = 3;
         if (!take('{')) return false;
         bool format = false, version = false, values = false;
@@ -89,15 +149,10 @@ struct SettingsJsonReader {
                 if (!take('1')) return false;
                 version = true;
             } else if (key == "settings" && !values) {
-                if (!take('{')) return false;
-                do {
-                    std::string name, value;
-                    if (!string(name) || !take(':') || !string(value) ||
-                        name.empty() || name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") != std::string::npos ||
-                        !settings.emplace(name, value).second || settings.size() > 512) return false;
-                } while (take(','));
-                if (!take('}')) return false;
+                if (!object(settings)) return false;
                 values = true;
+            } else if (key == "koolertron" && koolertron.empty()) {
+                if (!object(koolertron)) return false;
             } else return false;
         } while (take(','));
         if (!take('}')) return false;
@@ -108,11 +163,20 @@ struct SettingsJsonReader {
 }
 bool PreferencesStore::export_json(const std::wstring& target, const Preferences& preferences, std::wstring& error) const {
     error.clear();
-    std::string content = "{\n  \"format\": \"ElitePen.Settings\",\n  \"version\": 1,\n  \"settings\": {\n";
-    const auto values = settings_map(preferences_ini(preferences));
-    for (auto i = values.begin(); i != values.end(); ++i)
-        content += "    " + json_string(i->first) + ": " + json_string(i->second) + (std::next(i) == values.end() ? "\n" : ",\n");
-    content += "  }\n}\n";
+    std::string content = "{\n  \"format\": \"ElitePen.Settings\",\n  \"version\": 1,\n";
+    const auto section = [&](const char* name, const SettingsMap& values) {
+        content += "  \"" + std::string(name) + "\": {\n";
+        for (auto i = values.begin(); i != values.end(); ++i)
+            content += "    " + json_string(i->first) + ": " + json_string(i->second) + (std::next(i) == values.end() ? "\n" : ",\n");
+        content += "  }";
+    };
+    section("settings", settings_map(preferences_ini(preferences)));
+    // Only with a profile, so everyone else's files still open in earlier versions.
+    if (preferences.koolertron.configured) {
+        content += ",\n";
+        section("koolertron", profile_values(preferences.koolertron));
+    }
+    content += "\n}\n";
     if (write_settings_atomic(target, content)) return true;
     error = L"No se pudo escribir el archivo de configuración.";
     return false;
@@ -128,9 +192,14 @@ bool PreferencesStore::read_json(const std::wstring& source, Preferences& result
     input.read(content.data(), static_cast<std::streamsize>(content.size()));
     content.resize(static_cast<std::size_t>(input.gcount()));
     if (input.bad() || content.size() > 65536) return false;
-    SettingsMap values;
+    SettingsMap values, keypad;
     SettingsJsonReader reader{content};
-    if (!reader.read(values)) return false;
+    if (!reader.read(values, keypad)) return false;
+    KoolertronProfile profile;
+    if (!keypad.empty() && !read_profile_values(keypad, profile)) {
+        error = L"La sección del Koolertron contiene teclas o valores incompatibles.";
+        return false;
+    }
     const auto allowed = settings_map(preferences_ini(Preferences{}));
     std::string ini = "[ElitePen]\r\n";
     for (const auto& [key, value] : values) {
@@ -147,7 +216,8 @@ bool PreferencesStore::read_json(const std::wstring& source, Preferences& result
     // Validate with the same loader as startup, in an isolated, disposable file.
     const auto temporary = path_ + L".import-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
     if (!write_settings_atomic(temporary, ini)) { error = L"No se pudo preparar la importación."; return false; }
-    const auto candidate = PreferencesStore(temporary).load();
+    std::bitset<kHotkeyActionCount> missing;
+    auto candidate = PreferencesStore(temporary).load_settings(missing);
     const auto normalized = settings_map(preferences_ini(candidate));
     WritePrivateProfileStringW(nullptr, nullptr, nullptr, temporary.c_str());
     std::filesystem::remove(temporary, ec);
@@ -158,6 +228,8 @@ bool PreferencesStore::read_json(const std::wstring& source, Preferences& result
             return false;
         }
     }
+    if (profile.configured) candidate.koolertron = profile;
+    else infer_koolertron_profile(candidate, missing);
     result = candidate;
     error.clear();
     return true;

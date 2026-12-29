@@ -10,7 +10,8 @@ pantalla para Windows, desarrollada por [Power Elite Studio](https://powerelite.
 Permite explicar sobre cualquier aplicación sin convertir la presentación en una
 sucesión de ventanas y menús.
 
-> **Estado:** acceso anticipado. La versión 2.21.1 permite controlar grosor y color
+> **Estado:** acceso anticipado. La versión 2.22.0 guarda aparte los atajos del macropad
+> Koolertron y corrige la pérdida de preferencias al abrir el programa dos veces. La 2.21.1 permite controlar grosor y color
 > por perillas en el escritorio, Zoom y Board. La versión 2.21.0 añade una fila de acceso
 > directo a sus figuras más usadas. Desde 2.20.0 incluye triángulo, cuadrado,
 > heptágono, octágono y flecha curva cóncava hacia abajo. Conserva el cuentagotas,
@@ -462,8 +463,9 @@ favoritos de emojis, zonas y máscaras de enfoque, tamaño y apariencia de panel
 **Importar ajustes…** valida el archivo, pide confirmar el reemplazo y guarda la
 configuración anterior en `settings.ini.before-import.json`, junto a `settings.ini`.
 Los valores inválidos y versiones incompatibles no reemplazan tus preferencias;
-un atajo ocupado en Windows cancela la importación. Las posiciones de las ventanas
-se recolocan en los monitores disponibles al volver a abrir la aplicación.
+un atajo ocupado en Windows se conserva guardado y se avisa cuál es. El archivo incluye
+el perfil Koolertron si lo usas; importar uno que no lo trae conserva el de este equipo.
+Las posiciones de las ventanas se recolocan en los monitores disponibles al volver a abrir la aplicación.
 
 Para cambiar de equipo conserva también tus archivos `.epboard`: el JSON no
 contiene dibujos ni recuperaciones. Las fuentes distintas de Palitoon deben estar
@@ -472,6 +474,13 @@ La pizarra mantiene el estilo de los documentos que abres; la fuente preferida
 exportada es la elegida desde las opciones de texto y se usa al comenzar una sesión
 sin recuperación previa. Importar preferencias actualiza la fuente de los próximos
 textos sin cambiar los objetos existentes.
+
+### Koolertron: atajos del macropad (2.22.0)
+
+**Configuración → Atajos → Perfil Koolertron** activa el mapa del HCY-K016 y permite
+restaurarlo sin tocar los demás atajos. Se guarda en `koolertron-profile.ini`, junto a
+`settings.ini`. Mapa completo, recuperación en otro equipo y diagnóstico en
+[docs/KOOLERTRON.md](docs/KOOLERTRON.md).
 
 ### Koolertron: iluminación ligada al color de tinta (2.21.4)
 

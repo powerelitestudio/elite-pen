@@ -1,4 +1,5 @@
 #include "preferences.hpp"
+#include "koolertron_profile.hpp"
 #include "history_shortcuts.hpp"
 #include "control_layout.hpp"
 
@@ -7,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 
 using namespace elite_pen;
@@ -29,6 +31,289 @@ std::filesystem::path executable_directory() {
                                             static_cast<DWORD>(path.size()));
     path.resize(length);
     return std::filesystem::path(path).parent_path();
+}
+
+std::string read_text(const std::wstring& path) {
+    std::ifstream input{std::filesystem::path(path), std::ios::binary};
+    return {std::istreambuf_iterator<char>(input), {}};
+}
+
+void write_text(const std::wstring& path, const std::string& text) {
+    std::ofstream{std::filesystem::path(path), std::ios::binary | std::ios::trunc} << text;
+}
+
+std::string replaced(std::string text, const std::string& from, const std::string& to) {
+    const auto at = text.find(from);
+    check(at != std::string::npos, ("fixture contains " + from).c_str());
+    return at == std::string::npos ? text : text.replace(at, from.size(), to);
+}
+
+bool uses_whole_map(const Preferences& preferences) {
+    for (const auto& key : kKoolertronMap)
+        if (preferences.hotkeys[static_cast<std::size_t>(key.action)] != key.binding) return false;
+    return true;
+}
+
+bool no_repeated_hotkeys(const Preferences& preferences) {
+    for (std::size_t a = 0; a < kHotkeyActionCount; ++a)
+        for (std::size_t b = 0; b < a; ++b)
+            if (preferences.hotkeys[a].virtual_key && hotkey_scopes_overlap(a, b) &&
+                preferences.hotkeys[a] == preferences.hotkeys[b]) return false;
+    return true;
+}
+
+// Each case starts in an empty folder with its own settings, profile and log.
+void koolertron_tests(const std::filesystem::path& root) {
+    constexpr auto index = [](HotkeyAction action) { return static_cast<std::size_t>(action); };
+    const auto line = index(HotkeyAction::Line), triangle = index(HotkeyAction::Triangle);
+    const auto rectangle = index(HotkeyAction::Rectangle), pen = index(HotkeyAction::Pen);
+    const auto background = index(HotkeyAction::BoardBackground), text = index(HotkeyAction::Text);
+    int number = 0;
+    const auto fresh = [&] {
+        const auto folder = root / (L"koolertron-" + std::to_wstring(++number));
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        return PreferencesStore((folder / L"settings.ini").wstring());
+    };
+    // The studio's installation before this version: the map lives in settings.ini.
+    Preferences studio;
+    for (const auto& key : kKoolertronMap) studio.hotkeys[index(key.action)] = key.binding;
+    studio.custom_colors = {{255, 105, 180, 255}};
+    studio.has_palette_position = true;
+    std::wstring error;
+
+    check(kKoolertronMap.size() == 15 && uses_whole_map(studio) && no_repeated_hotkeys(studio),
+          "the approved map covers K1-K13, K15 and K16 without repeating a combination");
+    check(hotkey_scope(background) == 2, "K16 stays limited to the editable board");
+
+    {   // Someone without the keypad notices nothing.
+        const auto store = fresh();
+        Preferences plain;
+        plain.hotkeys[pen] = {0, VK_F13};
+        check(store.save(plain), "plain settings save");
+        LoadReport report;
+        const auto loaded = store.load(&report);
+        check(!loaded.koolertron.configured && !loaded.koolertron.enabled && !report.migrated &&
+              report.recovered.empty() && loaded.hotkeys == plain.hotkeys,
+              "one shared function key does not switch the profile on");
+        check(!std::filesystem::exists(store.profile_path()), "no profile file appears without the keypad");
+        const auto target = store.path() + L".json";
+        check(store.export_json(target, loaded, error) &&
+              read_text(target).find("koolertron") == std::string::npos,
+              "files exported without the keypad still open in earlier versions");
+    }
+    {   // Migration, then the failure of 23, 25 and 29 December.
+        const auto store = fresh();
+        check(store.save(studio), "studio settings save");
+        check(!std::filesystem::exists(store.profile_path()), "an earlier version leaves no profile");
+        LoadReport report;
+        const auto migrated = store.load(&report);
+        check(report.migrated && migrated.koolertron.configured && migrated.koolertron.enabled &&
+              !migrated.koolertron.inferred && migrated.hotkeys == studio.hotkeys &&
+              no_repeated_hotkeys(migrated), "a map already in use becomes the profile without duplicates");
+        check(store.save(migrated), "migrated profile saves");
+        const auto again = store.load(&report);
+        check(!report.migrated && report.recovered.empty() && again.koolertron == migrated.koolertron &&
+              again.hotkeys == migrated.hotkeys, "the profile reloads exactly and migrates once");
+
+        // An earlier version, or anything else, replaces settings.ini with factory values.
+        const auto wiped = fresh();
+        check(wiped.save(Preferences{}), "factory settings fixture saves");
+        const auto factory = read_text(wiped.path());
+        for (const auto& key : kKoolertronMap)
+            if (key.number != 13)
+                check(Preferences{}.hotkeys[index(key.action)] == HotkeyBinding{},
+                      "factory settings leave the same fourteen actions empty");
+        write_text(store.path(), factory);
+        const auto recovered = store.load(&report);
+        check(report.recovered.size() == 14 && uses_whole_map(recovered) && no_repeated_hotkeys(recovered),
+              "fourteen emptied shortcuts come back complete from the profile");
+        check(store.save(recovered) && read_text(store.path()).find("HotkeyLine=0,124") != std::string::npos,
+              "settings.ini shows the map again after the next save");
+
+        // The same failure with no profile saved yet: the button brings the map back.
+        auto manual = wiped.load(&report);
+        check(!report.migrated && !manual.koolertron.enabled && !uses_whole_map(manual),
+              "empty shortcuts alone never switch the profile on");
+        restore_koolertron_map(manual);
+        check(uses_whole_map(manual) && manual.koolertron.enabled && wiped.save(manual) &&
+              uses_whole_map(wiped.load()), "restoring rebuilds and keeps the complete map");
+
+        // Losing only the profile file loses nothing: settings.ini mirrors it.
+        std::filesystem::remove(store.profile_path());
+        check(store.load(&report).koolertron == migrated.koolertron && report.migrated,
+              "a missing profile file is rebuilt from settings.ini");
+    }
+    {   // A key switched off on purpose is not a missing entry.
+        const auto store = fresh();
+        auto current = studio;
+        enable_koolertron_profile(current);
+        assign_hotkey(current, triangle, {});
+        assign_hotkey(current, rectangle, {MOD_CONTROL | MOD_ALT, 'R'});
+        assign_hotkey(current, pen, {MOD_CONTROL | MOD_ALT, 'P'});
+        check(store.save(current), "customized profile saves");
+        auto loaded = store.load();
+        check(loaded.hotkeys[triangle] == HotkeyBinding{} &&
+              loaded.hotkeys[rectangle] == HotkeyBinding{MOD_CONTROL | MOD_ALT, 'R'} &&
+              loaded.koolertron == current.koolertron &&
+              koolertron_customized(loaded.koolertron) == std::vector<std::size_t>{4, 6},
+              "a disabled key and a personal combination survive a restart");
+        const auto saved = read_text(store.profile_path());
+        check(saved.find("K5=off\r\n") != std::string::npos, "the profile names a disabled key explicitly");
+
+        write_text(store.path(), replaced(read_text(store.path()), "HotkeyLine=0,124", "HotkeyLine=0,0"));
+        LoadReport report;
+        loaded = store.load(&report);
+        check(report.recovered == std::vector<std::size_t>{0} && loaded.hotkeys[line] == HotkeyBinding{0, VK_F13} &&
+              loaded.hotkeys[triangle] == HotkeyBinding{},
+              "a lost key returns while the disabled one stays disabled");
+        write_text(store.profile_path(), replaced(replaced(saved, "K1=0,124\r\n", ""), "K2=0,125", "K2=0,0"));
+        loaded = store.load();
+        check(loaded.hotkeys[line] == HotkeyBinding{0, VK_F13} &&
+              loaded.hotkeys[index(HotkeyAction::Arrow)] == HotkeyBinding{0, VK_F14} &&
+              loaded.hotkeys[triangle] == HotkeyBinding{},
+              "an absent entry or a stray 0,0 takes the approved map, never an empty key");
+        write_text(store.profile_path(), replaced(replaced(saved, "K1=0,124", "K1=0,125"), "K9=0,132", "K9=6,83"));
+        loaded = store.load();
+        check(uses_whole_map(loaded) == false && loaded.hotkeys[line] == HotkeyBinding{0, VK_F13} &&
+              loaded.hotkeys[index(HotkeyAction::Cross)] == HotkeyBinding{0, VK_F21} && no_repeated_hotkeys(loaded),
+              "repeated or reserved combinations in a damaged profile fall back key by key");
+
+        write_text(store.profile_path(), saved);
+        loaded = store.load();
+        reset_general_hotkeys(loaded);
+        check(loaded.hotkeys[pen] == kDefaultHotkeys[pen] && loaded.hotkeys[line] == HotkeyBinding{0, VK_F13} &&
+              loaded.hotkeys[triangle] == HotkeyBinding{} &&
+              loaded.hotkeys[rectangle] == HotkeyBinding{MOD_CONTROL | MOD_ALT, 'R'},
+              "a general reset leaves the keypad exactly as it was");
+        loaded.hotkeys[pen] = {MOD_CONTROL | MOD_ALT, 'P'};
+        restore_koolertron_map(loaded);
+        check(uses_whole_map(loaded) && loaded.hotkeys[pen] == HotkeyBinding{MOD_CONTROL | MOD_ALT, 'P'},
+              "restoring the keypad does not touch any other shortcut");
+    }
+    {   // Installations that switched a key off before this version, or never had it.
+        const auto store = fresh();
+        auto earlier = studio;
+        earlier.hotkeys[triangle] = {};
+        check(store.save(earlier), "earlier customized settings save");
+        write_text(store.path(), replaced(read_text(store.path()), "HotkeyBoardBackground=6,123\r\n", ""));
+        const auto loaded = store.load();
+        check(loaded.koolertron.enabled && loaded.hotkeys[triangle] == HotkeyBinding{} &&
+              loaded.hotkeys[background] == HotkeyBinding{MOD_CONTROL | MOD_SHIFT, VK_F12},
+              "migration keeps an explicit empty key and completes one the file never had");
+    }
+    {   // Switching the profile off returns the general shortcuts and frees the keys.
+        const auto store = fresh();
+        Preferences general;
+        general.hotkeys[rectangle] = {MOD_CONTROL | MOD_ALT, 'R'};
+        general.hotkeys[pen] = {0, VK_F13};
+        auto current = general;
+        check(koolertron_displaced(current, current.koolertron) == std::vector<std::size_t>{pen},
+              "an outside action holding a keypad combination is reported before switching on");
+        enable_koolertron_profile(current);
+        check(uses_whole_map(current) && current.hotkeys[pen] == HotkeyBinding{} && no_repeated_hotkeys(current),
+              "the profile takes its combinations without registering any of them twice");
+        assign_hotkey(current, triangle, {});
+        check(store.save(current), "enabled profile saves");
+        current = store.load();
+        disable_koolertron_profile(current);
+        check(store.save(current), "disabled profile saves");
+        LoadReport report;
+        current = store.load(&report);
+        check(current.koolertron.configured && !current.koolertron.enabled && !report.migrated &&
+              current.hotkeys[rectangle] == HotkeyBinding{MOD_CONTROL | MOD_ALT, 'R'} &&
+              current.hotkeys[line] == HotkeyBinding{} && current.hotkeys[text] == kDefaultHotkeys[text],
+              "switching off returns the general shortcuts and stays off after a restart");
+        enable_koolertron_profile(current);
+        check(current.hotkeys[triangle] == HotkeyBinding{} && current.hotkeys[line] == HotkeyBinding{0, VK_F13},
+              "switching on again remembers the disabled key");
+
+        auto moved = studio;
+        enable_koolertron_profile(moved);
+        disable_koolertron_profile(moved);
+        check(moved.hotkeys[line] == HotkeyBinding{}, "switching off also frees a map that came from settings.ini");
+    }
+    {   // Imports: old files, files with their own section, and files that make no sense.
+        const auto store = fresh();
+        auto local = studio;
+        enable_koolertron_profile(local);
+        assign_hotkey(local, triangle, {});
+        const auto file = store.path() + L".json";
+        Preferences old_file;
+        old_file.hotkeys[rectangle] = {0, VK_F19};
+        old_file.hotkeys[pen] = {0, VK_F14};
+        old_file.board_font = L"Consolas";
+        check(store.export_json(file, old_file, error), "old configuration without a section exports");
+        Preferences imported;
+        check(store.read_json(file, imported, error) && !imported.koolertron.configured &&
+              keep_local_koolertron(imported, local), "an old file is recognized and keeps the local profile");
+        check(imported.koolertron.enabled && imported.koolertron.keys == local.koolertron.keys &&
+              imported.hotkeys[line] == HotkeyBinding{0, VK_F13} && imported.hotkeys[triangle] == HotkeyBinding{} &&
+              imported.board_font == L"Consolas" && no_repeated_hotkeys(imported),
+              "the rest of the old file applies around the local map and its customizations");
+        disable_koolertron_profile(imported);
+        check(imported.hotkeys[rectangle] == HotkeyBinding{}, "an old copy of the map is not a general shortcut");
+
+        auto off = local;
+        disable_koolertron_profile(off);
+        check(store.read_json(file, imported, error) && keep_local_koolertron(imported, off) &&
+              !imported.koolertron.enabled && imported.hotkeys[pen] == HotkeyBinding{0, VK_F14},
+              "an old file does not switch on a profile the user switched off");
+
+        check(store.export_json(file, studio, error) && store.read_json(file, imported, error) &&
+              !keep_local_koolertron(imported, Preferences{}) && imported.koolertron.enabled && uses_whole_map(imported),
+              "a recovery file with the whole map creates the profile on a new computer");
+        check(store.export_json(file, local, error) && store.read_json(file, imported, error) &&
+              !keep_local_koolertron(imported, studio) && imported.koolertron == local.koolertron &&
+              imported.hotkeys == local.hotkeys, "a file with its own section moves the exact profile");
+
+        const auto good = read_text(file);
+        for (const auto& [from, to] : {std::pair<std::string, std::string>{"\"K1\": \"0,124\"", "\"K1\": \"0,999\""},
+                {"\"K1\": \"0,124\"", "\"K1\": \"0,125\""}, {"\"K1\": \"0,124\"", "\"K14\": \"3,121\""},
+                {"\"Enabled\": \"1\"", "\"Enabled\": \"yes\""}, {"\"Version\": \"1\"", "\"Version\": \"2\""}}) {
+            write_text(file, replaced(good, from, to));
+            imported.board_font = L"unchanged";
+            check(!store.read_json(file, imported, error) && imported.board_font == L"unchanged",
+                  "an invalid Koolertron section rejects the whole file");
+        }
+        write_text(file, replaced(good, "\"K1\": \"0,124\",", ""));
+        check(store.read_json(file, imported, error) && imported.koolertron.keys[0] == HotkeyBinding{0, VK_F13},
+              "a section without one key completes it from the approved map");
+    }
+    {   // The log names the operation that empties a shortcut, and only then.
+        const auto store = fresh();
+        check(store.save(studio, "prueba inicial") && store.save(studio) &&
+              !std::filesystem::exists(store.log_path()), "ordinary saves leave no log");
+        auto emptied = studio;
+        emptied.hotkeys[line] = emptied.hotkeys[triangle] = {};
+        check(store.save(emptied, "operación de prueba"), "emptied settings save");
+        const auto log = read_text(store.log_path());
+        check(log.find("operación de prueba | HotkeyLine 0,124 -> 0,0; HotkeyTriangle 0,128 -> 0,0") != std::string::npos,
+              "the log says which operation emptied which shortcuts");
+        check(store.save(emptied) && read_text(store.log_path()) == log, "an already empty shortcut is not logged again");
+    }
+    {   // An unreadable file is never treated as a new installation.
+        const auto store = fresh();
+        auto current = studio;
+        enable_koolertron_profile(current);
+        check(store.save(current), "settings before the lock save");
+        const auto intact = read_text(store.path());
+        HANDLE lock = CreateFileW(store.path().c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        check(lock != INVALID_HANDLE_VALUE, "settings can be locked by another program");
+        LoadReport report;
+        const auto blind = store.load(&report);
+        check(report.unreadable && uses_whole_map(blind) && !store.save(blind),
+              "a locked file is reported, keeps the keypad working and is not overwritten");
+        CloseHandle(lock);
+        check(read_text(store.path()) == intact, "the locked settings stay intact");
+        check(store.save(blind) && read_text(store.path() + L".unreadable") == intact,
+              "the unread settings are kept aside before the first save");
+
+        write_text(store.path(), std::string(3400, '\0'));  // What a power cut can leave behind.
+        check(uses_whole_map(store.load(&report)) && report.unreadable, "a zeroed file is damaged, not new");
+        std::filesystem::remove(store.path());
+        check(uses_whole_map(store.load(&report)) && !report.unreadable, "a deleted settings.ini still finds the keypad");
+    }
 }
 
 }  // namespace
@@ -435,6 +720,7 @@ int main() {
     }
     corrupt(std::string(65537, 'x'));
     check(!store.read_json(json_path, imported, transfer_error), "oversized configuration is rejected");
+    koolertron_tests(data);
     if (failures == 0) std::cout << "Elite Pen preferences: all tests passed\n";
     return failures == 0 ? 0 : 1;
 }

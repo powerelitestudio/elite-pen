@@ -1,4 +1,27 @@
-# Informe de calidad — Elite Pen 2.21.0
+# Informe de calidad — Elite Pen 2.22.0
+
+## Perfil Koolertron y pérdida de atajos — 2.22.0
+
+Validación local: 2026-12-29 (America/Bogota).
+
+- Fallo reproducido en 2.21.4 con una copia aislada: abrir el programa por segunda vez deja
+  `settings.ini` con los valores de fábrica (37 atajos en `0,0`, sin posición de paleta ni
+  colores propios). Es el mismo estado hallado el 23, 25 y 29 de diciembre. Que cada episodio
+  viniera de pulsar K14 es la explicación que encaja con los archivos, no un registro directo:
+  hasta esta versión no había uno.
+- Release compilada sin errores ni advertencias. Núcleo, 431 comprobaciones de Board,
+  preferencias, cuentagotas (9), reconocimiento, luces (264) y rendimiento CPU aprobados.
+- `tests/preferences_tests.cpp`: guardado, recarga, migración, 14 entradas vacías,
+  importación antigua, desactivación deliberada, perfil dañado, archivo bloqueado o en ceros y
+  registro de vaciados.
+- `scripts/koolertron-smoke-test.ps1`: 48 comprobaciones en una copia aislada. Pulsa por
+  código las 15 teclas de la aplicación, K16 dentro de la pizarra; abre una segunda copia;
+  ocupa F13 desde otro programa; restaura, desactiva y restablece desde Configuración.
+- Copia de una configuración real en uso: migrar y abrir dos veces deja cero diferencias.
+- Cierre en los cuatro modos (8) y figuras (213) aprobados.
+- Portable e instalador generados desde el mismo ejecutable probado.
+- Pendiente: pruebas de interfaz con puntero, las 16 teclas y las tres perillas en el
+  dispositivo físico, reinicio de Windows, reconexión USB y cambio de perfil.
 
 ## Fila de figuras en Board — 2.21.0
 

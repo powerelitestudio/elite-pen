@@ -7,6 +7,7 @@
 #include <windows.h>
 
 #include <array>
+#include <bitset>
 #include <cstdint>
 #include <string>
 #include <optional>
@@ -293,6 +294,48 @@ inline constexpr std::array<HotkeyBinding, kHotkeyActionCount> kLegacyDefaultHot
     {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}
 }};
 
+// Koolertron HCY-K016 (SIDE-KEYBOARD, 0816:2475): approved map of Profile 1, Main Layer.
+// K14 is not listed: a Windows shortcut owns it so it can open Elite Pen when closed.
+struct KoolertronKey {
+    int number;
+    HotkeyAction action;
+    HotkeyBinding binding;
+    const wchar_t* title;
+};
+inline constexpr std::array<KoolertronKey, 15> kKoolertronMap{{
+    {1, HotkeyAction::Line, {0, VK_F13}, L"Línea"},
+    {2, HotkeyAction::Arrow, {0, VK_F14}, L"Flecha recta"},
+    {3, HotkeyAction::CurvedArrow, {0, VK_F15}, L"Curva arriba"},
+    {4, HotkeyAction::CurvedArrowDown, {0, VK_F16}, L"Curva abajo"},
+    {5, HotkeyAction::Triangle, {0, VK_F17}, L"Triángulo"},
+    {6, HotkeyAction::Ellipse, {0, VK_F18}, L"Elipse"},
+    {7, HotkeyAction::Rectangle, {0, VK_F19}, L"Rectángulo"},
+    {8, HotkeyAction::Pentagon, {0, VK_F20}, L"Pentágono"},
+    {9, HotkeyAction::Cross, {0, VK_F21}, L"Aspa"},
+    {10, HotkeyAction::Checkmark, {0, VK_F22}, L"Chulito"},
+    {11, HotkeyAction::Warning, {0, VK_F23}, L"Advertencia"},
+    {12, HotkeyAction::Prohibition, {0, VK_F24}, L"Prohibido"},
+    {13, HotkeyAction::Text, {MOD_CONTROL | MOD_SHIFT, 'T'}, L"Texto"},
+    {15, HotkeyAction::Screenshot, {MOD_CONTROL | MOD_SHIFT, VK_F11}, L"Captura"},
+    {16, HotkeyAction::BoardBackground, {MOD_CONTROL | MOD_SHIFT, VK_F12}, L"Fondo pizarra"}
+}};
+
+struct KoolertronProfile {
+    bool configured{};  // A saved profile exists; false means the user never had one.
+    bool enabled{};
+    bool inferred{};    // Deduced from a map already in use; never saved.
+    // An empty binding is a key the user switched off on purpose.
+    std::array<HotkeyBinding, kKoolertronMap.size()> keys = [] {
+        std::array<HotkeyBinding, kKoolertronMap.size()> result{};
+        for (std::size_t slot = 0; slot < result.size(); ++slot) result[slot] = kKoolertronMap[slot].binding;
+        return result;
+    }();
+    // What the same actions use while the profile is off.
+    std::array<HotkeyBinding, kKoolertronMap.size()> general{};
+
+    bool operator==(const KoolertronProfile&) const noexcept = default;
+};
+
 struct Preferences {
     int hotkey_scheme_version{kCurrentHotkeySchemeVersion};
     AppTheme theme{AppTheme::Light};
@@ -336,7 +379,15 @@ struct Preferences {
     std::wstring board_font{L"Palitoon"};
     float board_text_size{28.0F};
     bool board_auto_text{false};
+    // Shortcuts in use. While the Koolertron profile is on, its actions mirror it.
     std::array<HotkeyBinding, kHotkeyActionCount> hotkeys{kDefaultHotkeys};
+    KoolertronProfile koolertron;
+};
+
+struct LoadReport {
+    bool unreadable{};       // settings.ini exists but could not be read.
+    bool migrated{};         // A map already in use became the Koolertron profile.
+    std::vector<std::size_t> recovered;  // Profile slots settings.ini had lost.
 };
 
 class PreferencesStore {
@@ -344,16 +395,25 @@ public:
     PreferencesStore();
     explicit PreferencesStore(std::wstring path) : path_(std::move(path)) {}
 
-    [[nodiscard]] Preferences load() const;
-    bool save(const Preferences& preferences) const;
+    [[nodiscard]] Preferences load(LoadReport* report = nullptr) const;
+    // `operation` names what asked for the save, so the log can tell which one
+    // left a shortcut empty.
+    bool save(const Preferences& preferences, std::string_view operation = "guardar ajustes") const;
+    void log_hotkeys(std::string_view operation, const std::string& detail) const;
     bool export_json(const std::wstring& target, const Preferences&, std::wstring& error) const;
     bool read_json(const std::wstring& source, Preferences& result, std::wstring& error) const;
     [[nodiscard]] const std::wstring& path() const noexcept { return path_; }
+    [[nodiscard]] std::wstring profile_path() const;
+    [[nodiscard]] std::wstring log_path() const;
     [[nodiscard]] bool portable() const noexcept { return portable_; }
 
 private:
+    [[nodiscard]] Preferences load_settings(std::bitset<kHotkeyActionCount>& missing) const;
+
     std::wstring path_;
     bool portable_{};
+    // Set when settings.ini could not be read: it is copied aside before any save.
+    mutable bool hold_{};
 };
 
 }  // namespace elite_pen::win

@@ -6,6 +6,7 @@
 #include "control_layout.hpp"
 #include "graphics.hpp"
 #include "history_shortcuts.hpp"
+#include "koolertron_profile.hpp"
 #include "preferences.hpp"
 #include "color_dialog.hpp"
 #include "board_recognition.hpp"
@@ -678,6 +679,25 @@ constexpr std::array<HotkeyInfo, kHotkeyActionCount> kHotkeyInfo{{
     {L"Board: escritura a texto", L"Solo en la pizarra · convierte al terminar de escribir"}
 }};
 
+// "K1 · Línea" for a key of the Koolertron in use, the plain action name otherwise.
+std::wstring hotkey_name(const Preferences& preferences, std::size_t index) {
+    const auto slot = koolertron_slot(index);
+    if (!slot) return kHotkeyInfo[index].title;
+    const auto& key = kKoolertronMap[*slot];
+    return (preferences.koolertron.enabled ? L"K" + std::to_wstring(key.number) + L" · " : L"") + key.title;
+}
+
+std::wstring hotkey_list(const Preferences& preferences, const std::vector<std::size_t>& indices,
+                         std::size_t limit = kHotkeyActionCount) {
+    std::wstring result;
+    for (std::size_t item = 0; item < indices.size(); ++item) {
+        if (item == limit) return result + L" y " + std::to_wstring(indices.size() - limit) + L" más";
+        result += (item ? L"; " : L"") + hotkey_name(preferences, indices[item]) + L" (" +
+                  hotkey_text(preferences.hotkeys[indices[item]]) + L")";
+    }
+    return result;
+}
+
 constexpr std::size_t kVisibleShortcutRows = 6;
 
 class Controller;
@@ -825,7 +845,13 @@ public:
     explicit PaletteWindow(Controller& controller) : WindowBase(controller) {}
     bool initialize(GraphicsDevice& graphics);
     void install_hotkeys();
-    bool apply_hotkeys(const std::array<HotkeyBinding, kHotkeyActionCount>& bindings);
+    // Registers every free combination and returns the ones Windows rejected.
+    const std::vector<std::size_t>& apply_hotkeys(
+        const std::array<HotkeyBinding, kHotkeyActionCount>& bindings);
+    void announce_rejected_hotkeys();
+    [[nodiscard]] bool hotkey_rejected(std::size_t index) const {
+        return std::find(rejected_hotkeys_.begin(), rejected_hotkeys_.end(), index) != rejected_hotkeys_.end();
+    }
     void remove_hotkeys();
     void add_tray_icon();
     void remove_tray_icon();
@@ -870,9 +896,7 @@ private:
     bool collapsed_{};
     int hovered_linear_item_{-1};
     bool tracking_mouse_{};
-    bool hotkeys_registered_{};
-    std::size_t failed_hotkey_index_{kHotkeyActionCount};
-    std::array<HotkeyBinding, kHotkeyActionCount> registered_hotkeys_{kDefaultHotkeys};
+    std::vector<std::size_t> rejected_hotkeys_;
 };
 
 class ColorWindow final : public WindowBase {
@@ -989,6 +1013,8 @@ private:
     void paint_background(HDC dc);
     void paint_shortcuts(HDC dc, RECT bounds);
     void paint_help(HDC dc, RECT bounds);
+    void paint_koolertron(HDC dc, RECT bounds);
+    void show_koolertron(bool show);
     void refresh_controls();
     void refresh_shortcut_rows();
     void show_tab(int tab);
@@ -1033,6 +1059,11 @@ private:
     std::array<HWND, kVisibleShortcutRows> hotkey_edit_buttons_{};
     HWND shortcut_scrollbar_{};
     HWND reset_hotkeys_{};
+    HWND open_koolertron_{};
+    HWND koolertron_{};
+    HWND koolertron_enabled_{};
+    HWND restore_koolertron_{};
+    HWND leave_koolertron_{};
     HWND close_{};
     HWND export_settings_{};
     HWND import_settings_{};
@@ -1044,6 +1075,7 @@ private:
     HBRUSH background_brush_{};
     HBRUSH card_brush_{};
     int active_tab_{};
+    bool koolertron_view_{};
     int capturing_hotkey_{-1};
     std::size_t shortcut_scroll_offset_{};
 };
@@ -1454,9 +1486,16 @@ public:
     void execute_hotkey(HotkeyAction action);
     [[nodiscard]] bool matches_hotkey(HotkeyAction action, WPARAM virtual_key) const;
     bool set_hotkey_binding(HotkeyAction action, HotkeyBinding binding);
-    bool reset_hotkeys();
+    void reset_hotkeys(HWND owner);
+    [[nodiscard]] std::wstring hotkey_rejection(std::size_t index, HotkeyBinding binding) const;
+    [[nodiscard]] bool hotkey_rejected(std::size_t index) const {
+        return palette_ && palette_->hotkey_rejected(index);
+    }
+    void enable_koolertron(HWND owner, bool enable);
+    void restore_koolertron(HWND owner);
+    void log_hotkeys(std::string_view operation, const std::wstring& detail) const;
     void reset_palette_position();
-    void save_preferences();
+    void save_preferences(std::string_view operation = "guardar ajustes");
     std::optional<Color> choose_custom_color(HWND owner, Color initial);
     void transfer_settings(HWND owner, bool exporting);
     [[nodiscard]] bool zoom_active() const noexcept;
@@ -1479,6 +1518,9 @@ private:
     bool install_history_hook();
     static BOOL CALLBACK collect_monitor(HMONITOR monitor, HDC, LPRECT, LPARAM data);
     void create_overlays(std::wstring& error);
+    bool confirm_koolertron(HWND owner, const KoolertronProfile& next, const wchar_t* title) const;
+    void adopt_hotkeys(const Preferences& candidate, std::string_view operation);
+    void report_loaded_preferences(const LoadReport& report);
 
     GraphicsDevice graphics_;
     AppState state_;
@@ -1502,6 +1544,7 @@ private:
     HistoryShortcutRouter history_keys_;
     bool qa_history_keys_{};
     bool shutting_down_{};
+    bool preferences_loaded_{};
 };
 
 D2D1_COLOR_F d2d_color(Color color, float opacity = 1.0F) {
@@ -2904,8 +2947,8 @@ bool PaletteWindow::initialize(GraphicsDevice& graphics) {
 #endif
     ShowWindow(window_, SW_SHOWNOACTIVATE);
     install_tooltips();
+    add_tray_icon();  // Before the shortcuts: their notice is shown from this icon.
     install_hotkeys();
-    add_tray_icon();
     SetTimer(window_, 20, 33, nullptr);
     return true;
 }
@@ -3088,75 +3131,39 @@ void PaletteWindow::install_hotkeys() {
                                 static_cast<DWORD>(std::size(qa_instance))) > 0 &&
         GetEnvironmentVariableW(L"ELITE_PEN_QA_REAL_HOTKEYS", qa_real_hotkeys,
                                 static_cast<DWORD>(std::size(qa_real_hotkeys))) == 0) {
-        registered_hotkeys_ = controller_.preferences().hotkeys;
-        hotkeys_registered_ = true;
         return;
     }
-    auto available = controller_.preferences().hotkeys;
-    bool skipped_focus_default = false;
-    while (!apply_hotkeys(available)) {
-        const auto index = failed_hotkey_index_;
-        if (index >= static_cast<std::size_t>(HotkeyAction::FocusToggle) &&
-            index < static_cast<std::size_t>(HotkeyAction::ZoomFreeze) &&
-            available[index] == kDefaultHotkeys[index]) {
-            available[index] = {};
-            skipped_focus_default = true;
-            continue;
-        }
-        show_notification(L"Atajo ocupado",
-            L"Otra aplicación usa una combinación de Elite Pen. Revisa Configuración > Atajos; tus asignaciones se conservan.");
-        return;
-    }
-    if (skipped_focus_default) show_notification(L"Atajo de enfoque ocupado",
-        L"Otra aplicación usa uno de los atajos nuevos. Los demás siguen disponibles; puedes reasignarlo en Configuración > Atajos.");
+    apply_hotkeys(controller_.preferences().hotkeys);
+    announce_rejected_hotkeys();
 }
 
-bool PaletteWindow::apply_hotkeys(
+const std::vector<std::size_t>& PaletteWindow::apply_hotkeys(
         const std::array<HotkeyBinding, kHotkeyActionCount>& bindings) {
-    const auto previous = registered_hotkeys_;
-    const bool had_previous = hotkeys_registered_;
     remove_hotkeys();
-    failed_hotkey_index_ = kHotkeyActionCount;
     for (std::size_t index = 0; index < kGlobalHotkeyActionCount; ++index) {
         if (bindings[index].virtual_key == 0) continue;
-        const int id = static_cast<int>(index) + 1;
-        if (!RegisterHotKey(window_, id, bindings[index].modifiers | MOD_NOREPEAT,
-                            bindings[index].virtual_key)) {
-            failed_hotkey_index_ = index;
-            for (int registered = 1;
-                 registered <= static_cast<int>(kGlobalHotkeyActionCount); ++registered)
-                UnregisterHotKey(window_, registered);
-            hotkeys_registered_ = false;
-            if (had_previous) {
-                bool restored = true;
-                for (std::size_t restore = 0; restore < kGlobalHotkeyActionCount; ++restore) {
-                    if (previous[restore].virtual_key == 0) continue;
-                    restored = RegisterHotKey(window_, static_cast<int>(restore) + 1,
-                        previous[restore].modifiers | MOD_NOREPEAT,
-                        previous[restore].virtual_key) != FALSE && restored;
-                }
-                if (restored) {
-                    registered_hotkeys_ = previous;
-                    hotkeys_registered_ = true;
-                } else {
-                    for (int restore = 1;
-                         restore <= static_cast<int>(kGlobalHotkeyActionCount); ++restore)
-                        UnregisterHotKey(window_, restore);
-                }
-            }
-            return false;
-        }
+        if (!RegisterHotKey(window_, static_cast<int>(index) + 1,
+                            bindings[index].modifiers | MOD_NOREPEAT, bindings[index].virtual_key))
+            rejected_hotkeys_.push_back(index);
     }
-    registered_hotkeys_ = bindings;
-    hotkeys_registered_ = true;
-    return true;
+    return rejected_hotkeys_;
+}
+
+void PaletteWindow::announce_rejected_hotkeys() {
+    if (rejected_hotkeys_.empty()) return;
+    const auto& preferences = controller_.preferences();
+    controller_.log_hotkeys("Windows rechazó atajos (siguen guardados)",
+                            hotkey_list(preferences, rejected_hotkeys_));
+    show_notification(rejected_hotkeys_.size() == 1 ? L"Atajo ocupado" : L"Atajos ocupados",
+        hotkey_list(preferences, rejected_hotkeys_, 3) +
+        L": otro programa usa esa combinación. Sigue guardada y los demás atajos responden. "
+        L"Libérala y reinicia Elite Pen.");
 }
 
 void PaletteWindow::remove_hotkeys() {
-    if (!hotkeys_registered_) return;
     for (int id = 1; id <= static_cast<int>(kGlobalHotkeyActionCount); ++id)
         UnregisterHotKey(window_, id);
-    hotkeys_registered_ = false;
+    rejected_hotkeys_.clear();
 }
 
 void PaletteWindow::add_tray_icon() {
@@ -3417,7 +3424,7 @@ LRESULT PaletteWindow::handle_message(UINT message, WPARAM wparam, LPARAM lparam
         case kQaQueryThicknessWheelRouteMessage:
             return 1;
         case kQaQueryGlobalHotkeysMessage:
-            return hotkeys_registered_ ? 1 : 0;
+            return rejected_hotkeys_.empty() ? 1 : 0;
         case kQaQueryDocumentCountMessage:
             return static_cast<LRESULT>(controller_.state().document.items().size());
         case kQaQueryPaletteCollapsedMessage:
@@ -5488,7 +5495,7 @@ bool SettingsWindow::initialize() {
     title_ = CreateWindowW(L"STATIC", L"ELITE PEN", WS_CHILD | WS_VISIBLE,
                            31, 12, 473, 30, window_, nullptr,
                            GetModuleHandleW(nullptr), nullptr);
-    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.21.4",
+    subtitle_ = CreateWindowW(L"STATIC", L"Preferencias de anotación y presentación · 2.22.0",
                               WS_CHILD | WS_VISIBLE, 32, 40, 473, 20, window_, nullptr,
                               GetModuleHandleW(nullptr), nullptr);
     chrome_close_ = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP |
@@ -5639,8 +5646,23 @@ bool SettingsWindow::initialize() {
                                     405, 112, 146, 29, window_,
                                     reinterpret_cast<HMENU>(4300),
                                     GetModuleHandleW(nullptr), nullptr);
+    open_koolertron_ = CreateWindowW(L"BUTTON", L"Perfil Koolertron",
+        WS_CHILD | WS_TABSTOP | BS_OWNERDRAW, 251, 112, 146, 29, window_,
+        reinterpret_cast<HMENU>(4301), GetModuleHandleW(nullptr), nullptr);
+    koolertron_ = CreateWindowW(L"STATIC", L"", WS_CHILD | SS_OWNERDRAW,
+        24, 119, 540, 410, window_, reinterpret_cast<HMENU>(4106),
+        GetModuleHandleW(nullptr), nullptr);
+    leave_koolertron_ = CreateWindowW(L"BUTTON", L"Volver a Atajos",
+        WS_CHILD | WS_TABSTOP | BS_OWNERDRAW, 405, 112, 146, 29, window_,
+        reinterpret_cast<HMENU>(4302), GetModuleHandleW(nullptr), nullptr);
+    koolertron_enabled_ = CreateWindowW(L"BUTTON", L"Usar los atajos del Koolertron HCY-K016 (SIDE-KEYBOARD, Perfil 1)",
+        WS_CHILD | WS_TABSTOP | BS_OWNERDRAW, 24, 147, 530, 25, window_,
+        reinterpret_cast<HMENU>(4303), GetModuleHandleW(nullptr), nullptr);
+    restore_koolertron_ = CreateWindowW(L"BUTTON", L"Restaurar atajos del Koolertron",
+        WS_CHILD | WS_TABSTOP | BS_OWNERDRAW, 24, 491, 270, 32, window_,
+        reinterpret_cast<HMENU>(4304), GetModuleHandleW(nullptr), nullptr);
     help_ = CreateWindowW(L"STATIC",
-        L"Ayuda de Elite Pen 2.21.4. Anotación, pizarra, captura y zoom para Windows. "
+        L"Ayuda de Elite Pen 2.22.0. Anotación, pizarra, captura y zoom para Windows. "
         L"Código abierto bajo Apache License 2.0. Desarrollado por Power Elite Studio.",
         WS_CHILD | SS_OWNERDRAW, 24, 119, 540, 400, window_,
         reinterpret_cast<HMENU>(4105), GetModuleHandleW(nullptr), nullptr);
@@ -5668,8 +5690,9 @@ bool SettingsWindow::initialize() {
                        control_mode_, palette_size_label_, palette_size_, palette_size_hint_,
                        theme_label_, theme_dark_, theme_light_,
                        reset_position_,
-                       shortcuts_, shortcut_scrollbar_, reset_hotkeys_, help_, help_website_,
-                       help_source_,
+                       shortcuts_, shortcut_scrollbar_, reset_hotkeys_, open_koolertron_,
+                       koolertron_, leave_koolertron_, koolertron_enabled_, restore_koolertron_,
+                       help_, help_website_, help_source_,
                        close_, chrome_close_, export_settings_, import_settings_, custom_colors_}) {
         SendMessageW(child, WM_SETFONT, reinterpret_cast<WPARAM>(body_font_), TRUE);
         SetWindowTheme(child, theme.light ? L"Explorer" : L"DarkMode_Explorer", nullptr);
@@ -5687,6 +5710,7 @@ bool SettingsWindow::initialize() {
     SendMessageW(palette_size_hint_, WM_SETFONT, reinterpret_cast<WPARAM>(small_font_), TRUE);
     SendMessageW(shortcuts_, WM_SETFONT, reinterpret_cast<WPARAM>(small_font_), TRUE);
     SendMessageW(help_, WM_SETFONT, reinterpret_cast<WPARAM>(small_font_), TRUE);
+    SendMessageW(koolertron_, WM_SETFONT, reinterpret_cast<WPARAM>(small_font_), TRUE);
     SetWindowSubclass(fade_, premium_combo_subclass, 4009, 0);
     SetWindowSubclass(thickness_, premium_combo_subclass, 4010, 0);
     SetWindowSubclass(zoom_, premium_combo_subclass, 4004, 0);
@@ -5715,7 +5739,9 @@ void SettingsWindow::apply_theme() {
                        control_mode_label_, control_mode_, palette_size_label_, palette_size_,
                        palette_size_hint_, theme_label_,
                        theme_dark_, theme_light_, reset_position_, shortcuts_, shortcut_scrollbar_,
-                       reset_hotkeys_, help_, help_website_, help_source_, close_, chrome_close_}) {
+                       reset_hotkeys_, open_koolertron_, koolertron_, leave_koolertron_,
+                       koolertron_enabled_, restore_koolertron_,
+                       help_, help_website_, help_source_, close_, chrome_close_}) {
         if (child) SetWindowTheme(child, native_theme, nullptr);
     }
     for (HWND child : hotkey_buttons_) if (child) SetWindowTheme(child, native_theme, nullptr);
@@ -5862,6 +5888,98 @@ void SettingsWindow::paint_shortcuts(HDC dc, RECT bounds) {
     SelectObject(dc, previous_font);
 }
 
+void SettingsWindow::paint_koolertron(HDC dc, RECT bounds) {
+    const auto& theme = current_ui_theme();
+    const auto& preferences = controller_.preferences();
+    const auto& profile = preferences.koolertron;
+    FillRect(dc, &bounds, card_brush_);
+    SetBkMode(dc, TRANSPARENT);
+    HGDIOBJ previous_font = SelectObject(dc, body_font_);
+    SetTextColor(dc, theme_colorref(theme.violet));
+    RECT heading{bounds.left, bounds.top + 2, bounds.right - 168, bounds.top + 23};
+    DrawTextW(dc, L"PERFIL KOOLERTRON", -1, &heading, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
+
+    std::size_t rejected = 0;
+    for (const auto& key : kKoolertronMap)
+        if (profile.enabled && controller_.hotkey_rejected(static_cast<std::size_t>(key.action))) ++rejected;
+    const auto customized = koolertron_customized(profile).size();
+    std::wstring status = !profile.enabled ? L"Inactivo: estas acciones usan los atajos generales." :
+        customized == 0 ? L"Activo · mapa completo" :
+        L"Activo · " + std::to_wstring(customized) + (customized == 1 ? L" tecla cambiada por ti" : L" teclas cambiadas por ti");
+    if (rejected) status += L" · " + std::to_wstring(rejected) + (rejected == 1 ? L" ocupada" : L" ocupadas") + L" por otro programa";
+    SelectObject(dc, small_font_);
+    SetTextColor(dc, theme_colorref(profile.enabled && !rejected ? theme.mint : theme.text_muted));
+    RECT status_bounds{bounds.left, bounds.top + 57, bounds.right, bounds.top + 75};
+    DrawTextW(dc, status.c_str(), -1, &status_bounds, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+
+    HBRUSH face = CreateSolidBrush(theme_colorref(theme.surface_3));
+    HPEN line = CreatePen(PS_SOLID, 1, theme_colorref(theme.line));
+    HPEN marked = CreatePen(PS_SOLID, 2, theme_colorref(theme.violet));
+    const auto cell = [&](RECT area, const std::wstring& corner, const std::wstring& tag,
+                          const std::wstring& title, std::wstring combination, bool active) {
+        std::erase(combination, L' ');
+        HGDIOBJ previous_brush = SelectObject(dc, face);
+        HGDIOBJ previous_pen = SelectObject(dc, tag.empty() ? line : marked);
+        RoundRect(dc, area.left, area.top, area.right, area.bottom, 10, 10);
+        SelectObject(dc, previous_pen);
+        SelectObject(dc, previous_brush);
+        const int middle = (area.top + area.bottom) / 2;
+        SetTextColor(dc, theme_colorref(theme.text_muted));
+        RECT text{area.left + 7, middle - 27, area.right - 7, middle - 9};
+        DrawTextW(dc, corner.c_str(), -1, &text, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
+        SetTextColor(dc, theme_colorref(theme.violet_strong));
+        DrawTextW(dc, tag.c_str(), -1, &text, DT_RIGHT | DT_SINGLELINE | DT_VCENTER);
+        SetTextColor(dc, theme_colorref(active ? theme.text : theme.text_muted));
+        text = {area.left + 4, middle - 9, area.right - 4, middle + 9};
+        DrawTextW(dc, title.c_str(), -1, &text, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+        SetTextColor(dc, theme_colorref(theme.text_muted));
+        text = {area.left + 2, middle + 8, area.right - 2, middle + 26};
+        DrawTextW(dc, combination.c_str(), -1, &text, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+    };
+    // The same 4 x 4 layout as the device, with its three knobs on the right.
+    for (int number = 1; number <= 16; ++number) {
+        const int column = (number - 1) % 4, row = (number - 1) / 4;
+        const LONG left = bounds.left + column * 106, top = bounds.top + 80 + row * 62;
+        const RECT area{left, top, left + 101, top + 57};
+        const auto corner = L"K" + std::to_wstring(number);
+        if (number == 14) {
+            cell(area, corner, L"", L"Abrir Elite Pen", L"Ctrl+Alt+F10", true);
+            continue;
+        }
+        std::size_t slot = 0;
+        while (kKoolertronMap[slot].number != number) ++slot;
+        const auto binding = profile.keys[slot];
+        const bool taken = profile.enabled && controller_.hotkey_rejected(koolertron_action(slot));
+        cell(area, corner, taken ? L"ocupada" : binding == kKoolertronMap[slot].binding ? L"" : L"tuya",
+             kKoolertronMap[slot].title, binding.virtual_key ? hotkey_text(binding) : L"Desactivada",
+             profile.enabled && binding.virtual_key != 0);
+    }
+    constexpr std::array<HotkeyInfo, 3> knobs{{{L"Grosor", L"Ctrl+Shift+rueda"},
+        {L"Zoom", L"Ctrl+rueda"}, {L"Color", L"Ctrl+Alt+rueda"}}};
+    for (std::size_t index = 0; index < knobs.size(); ++index) {
+        const LONG top = bounds.top + 80 + static_cast<LONG>(index) * 83;
+        cell({bounds.left + 424, top, bounds.right, top + 77}, L"Perilla", L"",
+             knobs[index].title, knobs[index].description, true);
+    }
+    DeleteObject(marked);
+    DeleteObject(line);
+    DeleteObject(face);
+
+    SetTextColor(dc, theme_colorref(theme.text_soft));
+    RECT note{bounds.left, bounds.top + 331, bounds.right, bounds.top + 367};
+    DrawTextW(dc, L"Para cambiar una tecla, edita su acción en Atajos; Supr la desactiva. K14 usa un acceso "
+              L"directo de Windows para abrir Elite Pen cerrado. Las perillas no se configuran aquí.",
+              -1, &note, DT_LEFT | DT_WORDBREAK | DT_END_ELLIPSIS);
+    SelectObject(dc, previous_font);
+}
+
+void SettingsWindow::show_koolertron(bool show) {
+    cancel_hotkey_capture();
+    koolertron_view_ = show;
+    show_tab(1);
+    SetFocus(show ? koolertron_enabled_ : open_koolertron_);
+}
+
 void SettingsWindow::paint_help(HDC dc, RECT bounds) {
     const auto& theme = current_ui_theme();
     FillRect(dc, &bounds, card_brush_);
@@ -5890,7 +6008,7 @@ void SettingsWindow::paint_help(HDC dc, RECT bounds) {
     SelectObject(dc, small_font_);
     SetTextColor(dc, theme_colorref(theme.text_muted));
     RECT version{bounds.left, bounds.top + 73, bounds.right, bounds.top + 94};
-    DrawTextW(dc, L"Version 2.21.4 · Windows 10 y 11 · x64", -1, &version,
+    DrawTextW(dc, L"Version 2.22.0 · Windows 10 y 11 · x64", -1, &version,
               DT_LEFT | DT_SINGLELINE | DT_VCENTER);
 
     SelectObject(dc, body_font_);
@@ -5954,8 +6072,11 @@ void SettingsWindow::show_tab(int tab) {
                          theme_light_, reset_position_, custom_colors_}) {
         ShowWindow(control, general_visibility);
     }
-    ShowWindow(shortcuts_, active_tab_ == 1 ? SW_SHOW : SW_HIDE);
-    ShowWindow(reset_hotkeys_, active_tab_ == 1 ? SW_SHOW : SW_HIDE);
+    if (active_tab_ != 1) koolertron_view_ = false;
+    const int list_visibility = active_tab_ == 1 && !koolertron_view_ ? SW_SHOW : SW_HIDE;
+    for (HWND control : {shortcuts_, reset_hotkeys_, open_koolertron_}) ShowWindow(control, list_visibility);
+    for (HWND control : {koolertron_, leave_koolertron_, koolertron_enabled_, restore_koolertron_})
+        ShowWindow(control, koolertron_view_ ? SW_SHOW : SW_HIDE);
     ShowWindow(help_, active_tab_ == 2 ? SW_SHOW : SW_HIDE);
     ShowWindow(help_website_, active_tab_ == 2 ? SW_SHOW : SW_HIDE);
     ShowWindow(help_source_, active_tab_ == 2 ? SW_SHOW : SW_HIDE);
@@ -6024,6 +6145,15 @@ void SettingsWindow::refresh_controls() {
                  preferences.zoom_invert ? BST_CHECKED : BST_UNCHECKED, 0);
     InvalidateRect(theme_dark_, nullptr, TRUE);
     InvalidateRect(theme_light_, nullptr, TRUE);
+    const auto& keypad = preferences.koolertron;
+    std::wstring map = keypad.enabled ? L"Perfil Koolertron activo." : L"Perfil Koolertron inactivo.";
+    for (std::size_t slot = 0; slot < kKoolertronMap.size(); ++slot)
+        map += L" K" + std::to_wstring(kKoolertronMap[slot].number) + L" " + kKoolertronMap[slot].title + L": " +
+               (keypad.keys[slot].virtual_key ? hotkey_text(keypad.keys[slot]) : L"Desactivada") +
+               (keypad.enabled && controller_.hotkey_rejected(koolertron_action(slot)) ? L" (ocupada)." : L".");
+    SetWindowTextW(koolertron_, map.c_str());
+    InvalidateRect(koolertron_enabled_, nullptr, TRUE);
+    InvalidateRect(koolertron_, nullptr, TRUE);
     cancel_hotkey_capture();
     refresh_shortcut_rows();
 }
@@ -6032,7 +6162,7 @@ void SettingsWindow::refresh_shortcut_rows() {
     const std::size_t maximum_offset = kHotkeyActionCount > kVisibleShortcutRows
         ? kHotkeyActionCount - kVisibleShortcutRows : 0;
     shortcut_scroll_offset_ = std::min(shortcut_scroll_offset_, maximum_offset);
-    const bool visible = active_tab_ == 1;
+    const bool visible = active_tab_ == 1 && !koolertron_view_;
     for (std::size_t slot = 0; slot < kVisibleShortcutRows; ++slot) {
         const std::size_t index = shortcut_scroll_offset_ + slot;
         const bool row_visible = visible && index < kHotkeyActionCount;
@@ -6125,9 +6255,8 @@ void SettingsWindow::finish_hotkey_capture(
     const auto action = static_cast<HotkeyAction>(capture_index);
     const HotkeyBinding binding{modifiers, virtual_key};
     if (!controller_.set_hotkey_binding(action, binding)) {
-        MessageBoxW(window_, L"La combinación está reservada o ya está en uso por Elite Pen o Windows. "
-                    L"Prueba otra.", L"Atajo no disponible — Elite Pen",
-                    MB_OK | MB_ICONWARNING);
+        MessageBoxW(window_, controller_.hotkey_rejection(capture_index, binding).c_str(),
+                    L"Atajo no disponible — Elite Pen", MB_OK | MB_ICONWARNING);
         return;
     }
     capturing_hotkey_ = -1;
@@ -6155,6 +6284,7 @@ void SettingsWindow::show_settings() {
 
 void SettingsWindow::show_board_shortcuts() {
     shortcut_scroll_offset_ = kBoardHotkeyBegin;
+    koolertron_view_ = false;
     show_tab(1);
     show_settings();
 }
@@ -6186,6 +6316,7 @@ LRESULT SettingsWindow::handle_message(UINT message, WPARAM wparam, LPARAM lpara
                 return 0;
             }
             if (id == 4102 && HIWORD(wparam) == BN_CLICKED) {
+                koolertron_view_ = false;
                 show_tab(1);
                 return 0;
             }
@@ -6222,10 +6353,19 @@ LRESULT SettingsWindow::handle_message(UINT message, WPARAM wparam, LPARAM lpara
                 return 0;
             }
             if (id == 4300 && HIWORD(wparam) == BN_CLICKED) {
-                if (!controller_.reset_hotkeys()) {
-                    MessageBoxW(window_, L"Windows no permitió registrar uno de los atajos "
-                                L"predeterminados.", L"Elite Pen", MB_OK | MB_ICONWARNING);
-                }
+                cancel_hotkey_capture();
+                controller_.reset_hotkeys(window_);
+                refresh_controls();
+                return 0;
+            }
+            if ((id == 4301 || id == 4302) && HIWORD(wparam) == BN_CLICKED) {
+                refresh_controls();
+                show_koolertron(id == 4301);
+                return 0;
+            }
+            if ((id == 4303 || id == 4304) && HIWORD(wparam) == BN_CLICKED) {
+                if (id == 4304) controller_.restore_koolertron(window_);
+                else controller_.enable_koolertron(window_, !controller_.preferences().koolertron.enabled);
                 refresh_controls();
                 return 0;
             }
@@ -6385,7 +6525,7 @@ LRESULT SettingsWindow::handle_message(UINT message, WPARAM wparam, LPARAM lpara
             }
             break;
         case WM_MOUSEWHEEL:
-            if (active_tab_ == 1) {
+            if (active_tab_ == 1 && !koolertron_view_) {
                 const int direction = GET_WHEEL_DELTA_WPARAM(wparam) > 0 ? -2 : 2;
                 const int maximum_offset = static_cast<int>(
                     kHotkeyActionCount - kVisibleShortcutRows);
@@ -6417,6 +6557,10 @@ LRESULT SettingsWindow::handle_message(UINT message, WPARAM wparam, LPARAM lpara
                 paint_shortcuts(item->hDC, bounds);
                 return TRUE;
             }
+            if (item->CtlType == ODT_STATIC && item->hwndItem == koolertron_) {
+                paint_koolertron(item->hDC, item->rcItem);
+                return TRUE;
+            }
             if (item->CtlType == ODT_STATIC && item->hwndItem == help_) {
                 RECT bounds = item->rcItem;
                 paint_help(item->hDC, bounds);
@@ -6425,7 +6569,7 @@ LRESULT SettingsWindow::handle_message(UINT message, WPARAM wparam, LPARAM lpara
             if (item->CtlType != ODT_BUTTON) break;
             const int id = static_cast<int>(item->CtlID);
             const bool checkbox = id == 4001 || id == 4002 || id == 4003 ||
-                                  id == 4007 || id == 4008;
+                                  id == 4007 || id == 4008 || id == 4303;
             const bool pressed = (item->itemState & ODS_SELECTED) != 0;
             const bool focused = (item->itemState & ODS_FOCUS) != 0;
             SetBkMode(item->hDC, TRANSPARENT);
@@ -6535,7 +6679,9 @@ LRESULT SettingsWindow::handle_message(UINT message, WPARAM wparam, LPARAM lpara
                 FillRect(item->hDC, &item->rcItem, card_brush_);
                 const int top = (item->rcItem.bottom - 18) / 2;
                 RECT box{1, top, 19, top + 18};
-                const bool checked = SendMessageW(item->hwndItem, BM_GETCHECK, 0, 0) == BST_CHECKED;
+                // Windows keeps no check state for an owner-drawn button.
+                const bool checked = id == 4303 ? controller_.preferences().koolertron.enabled
+                    : SendMessageW(item->hwndItem, BM_GETCHECK, 0, 0) == BST_CHECKED;
                 HBRUSH fill = CreateSolidBrush(theme_colorref(
                     checked ? theme.violet : theme.surface_1));
                 HPEN outline = CreatePen(PS_SOLID, focused ? 2 : 1,
@@ -9282,7 +9428,9 @@ bool Controller::install_history_hook() {
 }
 
 bool Controller::initialize(std::wstring& error) {
-    preferences_ = preferences_store_.load();
+    LoadReport loaded;
+    preferences_ = preferences_store_.load(&loaded);
+    preferences_loaded_ = true;
     g_ui_theme = preferences_.theme;
     state_.color = preferences_.color;
     publish_external_color(state_.color, "desktop");
@@ -9355,6 +9503,7 @@ bool Controller::initialize(std::wstring& error) {
         palette_->show_notification(L"Perilla de color",
             L"No se pudo activar la recepción global. Puedes elegir el color en el panel.");
     }
+    report_loaded_preferences(loaded);
     if (preferences_.geometry_pinned && preferences_.geometry_visible)
         geometry_->toggle_geometry_near(palette_->hwnd());
     if (preferences_.emoji_pinned && preferences_.emoji_visible)
@@ -9372,8 +9521,31 @@ int Controller::message_loop() {
     return static_cast<int>(message.wParam);
 }
 
+void Controller::report_loaded_preferences(const LoadReport& report) {
+    if (report.unreadable)
+        palette_->show_notification(L"No se pudo leer la configuración",
+            L"Elite Pen inició con valores predeterminados. El archivo anterior se conservará como settings.ini.unreadable.");
+    if (report.migrated) {
+        log_hotkeys("crear el perfil Koolertron", L"los atajos en uso ya seguían el mapa del HCY-K016");
+        save_preferences("crear el perfil Koolertron");
+        palette_->show_notification(L"Perfil Koolertron activado",
+            L"Tus teclas quedan guardadas aparte de los atajos generales. Configuración > Atajos > Perfil Koolertron.");
+    }
+    if (report.recovered.empty()) return;
+    std::vector<std::size_t> actions;
+    for (const auto slot : report.recovered) actions.push_back(koolertron_action(slot));
+    log_hotkeys("recuperar desde el perfil Koolertron",
+                L"settings.ini llegó distinto: " + hotkey_list(preferences_, actions));
+    save_preferences("recuperar desde el perfil Koolertron");
+    palette_->show_notification(L"Atajos del Koolertron recuperados",
+        hotkey_list(preferences_, actions, 3) + L". settings.ini los había perdido; el detalle está en hotkeys.log.");
+}
+
 void Controller::shutdown() {
-    if (shutting_down_) return;
+    // A second copy ends here without having loaded anything (the Koolertron's K14
+    // opens the program again). Saving would write factory defaults over the
+    // settings of the copy that is running.
+    if (shutting_down_ || !preferences_loaded_) return;
     shutting_down_ = true;
     if (color_wheel_hook_) { UnhookWindowsHookEx(color_wheel_hook_); color_wheel_hook_ = nullptr; }
     if (color_wheel_owner_ == this) color_wheel_owner_ = nullptr;
@@ -9387,7 +9559,7 @@ void Controller::shutdown() {
     preferences_.zoom_factor = state_.zoom_factor;
     preferences_.thickness = state_.thickness;
     preferences_.color = state_.color;
-    preferences_store_.save(preferences_);
+    preferences_store_.save(preferences_, "cerrar Elite Pen");
     if (zoom_) zoom_->hide_zoom();
     board_.reset();
     settings_.reset();
@@ -10186,19 +10358,100 @@ bool Controller::set_hotkey_binding(HotkeyAction action, HotkeyBinding binding) 
     const std::size_t index = static_cast<std::size_t>(action);
     if (index >= preferences_.hotkeys.size() || !palette_) return false;
     if (!hotkey_binding_available(preferences_.hotkeys, index, binding)) return false;
-    auto candidate = preferences_.hotkeys;
-    candidate[index] = binding;
-    if (index < kGlobalHotkeyActionCount && !palette_->apply_hotkeys(candidate)) return false;
-    preferences_.hotkeys = candidate;
-    save_preferences();
+    auto candidate = preferences_;
+    assign_hotkey(candidate, index, binding);
+    if (index < kGlobalHotkeyActionCount) {
+        palette_->apply_hotkeys(candidate.hotkeys);
+        // Another key that was already taken does not block this change.
+        if (palette_->hotkey_rejected(index)) {
+            palette_->apply_hotkeys(preferences_.hotkeys);
+            return false;
+        }
+    }
+    preferences_ = candidate;
+    save_preferences(binding.virtual_key ? "asignar un atajo" : "quitar un atajo en Configuración");
     return true;
 }
 
-bool Controller::reset_hotkeys() {
-    if (!palette_ || !palette_->apply_hotkeys(kDefaultHotkeys)) return false;
-    preferences_.hotkeys = kDefaultHotkeys;
-    save_preferences();
-    return true;
+std::wstring Controller::hotkey_rejection(std::size_t index, HotkeyBinding binding) const {
+    std::wstring reason = L"Windows u otro programa ya la usa.";
+    if (reserved_board_binding(binding)) reason = L"La pizarra la reserva para una función propia.";
+    for (std::size_t other = 0; other < kHotkeyActionCount; ++other)
+        if (other != index && hotkey_scopes_overlap(index, other) && preferences_.hotkeys[other] == binding)
+            reason = L"Elite Pen ya la usa en «" + hotkey_name(preferences_, other) + L"».";
+    return hotkey_text(binding) + L" no está disponible para «" + hotkey_name(preferences_, index) +
+           L"».\n\n" + reason + L"\n\nSe conserva: " + hotkey_text(preferences_.hotkeys[index]) + L".";
+}
+
+void Controller::log_hotkeys(std::string_view operation, const std::wstring& detail) const {
+    preferences_store_.log_hotkeys(operation, board_ui::utf8(detail));
+}
+
+void Controller::adopt_hotkeys(const Preferences& candidate, std::string_view operation) {
+    preferences_ = candidate;
+    save_preferences(operation);
+    if (!palette_) return;
+    palette_->apply_hotkeys(preferences_.hotkeys);
+    palette_->announce_rejected_hotkeys();
+}
+
+void Controller::reset_hotkeys(HWND owner) {
+    auto candidate = preferences_;
+    reset_general_hotkeys(candidate);
+    std::vector<std::size_t> changed;
+    for (std::size_t index = 0; index < kHotkeyActionCount; ++index)
+        if (candidate.hotkeys[index] != preferences_.hotkeys[index] && preferences_.hotkeys[index].virtual_key)
+            changed.push_back(index);
+    if (!changed.empty() &&
+        MessageBoxW(owner, (L"¿Restablecer los atajos generales?\n\nSe perderán estas asignaciones:\n" +
+            hotkey_list(preferences_, changed, 12) + L"." +
+            (candidate.koolertron.enabled ? L"\n\nEl mapa del Koolertron se conserva." : L"")).c_str(),
+            L"Restablecer atajos — Elite Pen", MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES) return;
+    adopt_hotkeys(candidate, "restablecer los atajos generales");
+}
+
+// Asks only when something the user chose would stop working.
+bool Controller::confirm_koolertron(HWND owner, const KoolertronProfile& next, const wchar_t* title) const {
+    std::wstring changes;
+    const auto name = [](std::size_t slot) {
+        return L"\n• K" + std::to_wstring(kKoolertronMap[slot].number) + L" · " + kKoolertronMap[slot].title;
+    };
+    for (std::size_t slot = 0; slot < next.keys.size(); ++slot) {
+        const auto saved = preferences_.koolertron.keys[slot];
+        const auto current = preferences_.hotkeys[koolertron_action(slot)];
+        if (saved != next.keys[slot])
+            changes += name(slot) + L": " + (saved.virtual_key ? hotkey_text(saved) : L"desactivada") +
+                       L" → " + hotkey_text(next.keys[slot]);
+        else if (!preferences_.koolertron.enabled && current.virtual_key && current != next.keys[slot])
+            changes += name(slot) + L": " + hotkey_text(current) + L" → " + hotkey_text(next.keys[slot]) +
+                       L" (vuelve al desactivar el perfil)";
+    }
+    for (const auto action : koolertron_displaced(preferences_, next))
+        changes += L"\n• " + hotkey_name(preferences_, action) + L": " +
+                   hotkey_text(preferences_.hotkeys[action]) + L" → sin atajo";
+    return changes.empty() ||
+        MessageBoxW(owner, (L"Se sustituirán estas asignaciones tuyas:\n" + changes +
+            L"\n\nLos demás atajos no cambian. ¿Continuar?").c_str(), title,
+            MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES;
+}
+
+void Controller::enable_koolertron(HWND owner, bool enable) {
+    if (enable == preferences_.koolertron.enabled) return;
+    auto candidate = preferences_;
+    if (enable) {
+        if (!confirm_koolertron(owner, preferences_.koolertron, L"Activar el perfil Koolertron")) return;
+        enable_koolertron_profile(candidate);
+    } else {
+        disable_koolertron_profile(candidate);
+    }
+    adopt_hotkeys(candidate, enable ? "activar el perfil Koolertron" : "desactivar el perfil Koolertron");
+}
+
+void Controller::restore_koolertron(HWND owner) {
+    if (!confirm_koolertron(owner, KoolertronProfile{}, L"Restaurar atajos del Koolertron")) return;
+    auto candidate = preferences_;
+    restore_koolertron_map(candidate);
+    adopt_hotkeys(candidate, "restaurar los atajos del Koolertron");
 }
 
 void Controller::reset_palette_position() {
@@ -10220,7 +10473,7 @@ std::optional<Color> Controller::choose_custom_color(HWND owner, Color initial) 
         if (colors == preferences_.custom_colors) return true;
         auto candidate = preferences_;
         candidate.custom_colors = colors;
-        if (!preferences_store_.save(candidate)) return false;
+        if (!preferences_store_.save(candidate, "guardar colores")) return false;
         preferences_.custom_colors = colors;
         return true;
     });
@@ -10244,14 +10497,19 @@ void Controller::transfer_settings(HWND owner, bool exporting) {
         if (board_) board_->capture_preferences(exported);
         if (!preferences_store_.export_json(filename, exported, error))
             MessageBoxW(owner, error.c_str(), L"Elite Pen", MB_OK | MB_ICONERROR);
-        else MessageBoxW(owner, L"Configuración exportada: colores, fuente, atajos, favoritos y preferencias.\n\nLas pizarras se guardan aparte como archivos .epboard. Las fuentes instaladas y el perfil del ACK05 se trasladan por separado.", L"Elite Pen", MB_OK | MB_ICONINFORMATION);
+        else MessageBoxW(owner, L"Configuración exportada: colores, fuente, atajos, favoritos, preferencias y el perfil Koolertron si lo usas.\n\nLas pizarras se guardan aparte como archivos .epboard. Las fuentes instaladas y el perfil del ACK05 se trasladan por separado.", L"Elite Pen", MB_OK | MB_ICONINFORMATION);
         return;
     }
     Preferences candidate;
     if (!preferences_store_.read_json(filename, candidate, error)) {
         MessageBoxW(owner, error.c_str(), L"No se pudo importar", MB_OK | MB_ICONERROR); return;
     }
-    if (MessageBoxW(owner, L"¿Reemplazar las preferencias actuales por las del archivo?\n\nSe guardará una copia de la configuración anterior. Tus dibujos y recuperaciones se conservan.",
+    const bool own_keypad = candidate.koolertron.configured && !candidate.koolertron.inferred;
+    std::wstring question = L"¿Reemplazar las preferencias actuales por las del archivo?\n\nSe guardará una copia de la configuración anterior. Tus dibujos y recuperaciones se conservan.";
+    if (preferences_.koolertron.configured)
+        question += own_keypad ? L"\n\nEl archivo trae su propio perfil Koolertron, que sustituirá al de este equipo."
+                               : L"\n\nEl archivo no trae perfil Koolertron: se conserva el de este equipo.";
+    if (MessageBoxW(owner, question.c_str(),
         L"Importar configuración", MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES) return;
     const auto backup = preferences_store_.path() + L".before-import.json";
     auto current = preferences_;
@@ -10259,15 +10517,14 @@ void Controller::transfer_settings(HWND owner, bool exporting) {
     if (!preferences_store_.export_json(backup, current, error)) {
         MessageBoxW(owner, L"No se pudo crear el respaldo. No se importó ningún ajuste.", L"Elite Pen", MB_OK | MB_ICONERROR); return;
     }
-    if (!palette_ || !palette_->apply_hotkeys(candidate.hotkeys)) {
-        MessageBoxW(owner, L"Uno de los atajos importados está ocupado en Windows. Se conserva la configuración actual.", L"Elite Pen", MB_OK | MB_ICONWARNING); return;
-    }
-    if (!preferences_store_.save(candidate)) {
-        palette_->apply_hotkeys(preferences_.hotkeys);
+    keep_local_koolertron(candidate, current);
+    if (!palette_ || !preferences_store_.save(candidate, "importar ajustes")) {
         MessageBoxW(owner, L"No se pudo guardar. Se conserva la configuración actual.", L"Elite Pen", MB_OK | MB_ICONERROR); return;
     }
     close_panels();
     preferences_ = candidate;
+    palette_->apply_hotkeys(preferences_.hotkeys);
+    palette_->announce_rejected_hotkeys();
     state_.color = candidate.color; state_.thickness = candidate.thickness;
     state_.zoom_factor = candidate.zoom_factor; state_.cursor_highlight = candidate.highlight_cursor;
     palette_->apply_mode(candidate.control_mode); palette_->apply_size(candidate.palette_size);
@@ -10279,16 +10536,16 @@ void Controller::transfer_settings(HWND owner, bool exporting) {
     // Applying the current palette layout remembers its old on-screen position.
     // Keep the imported positions for startup's monitor-aware restoration.
     preferences_ = candidate;
-    preferences_store_.save(preferences_);
+    preferences_store_.save(preferences_, "importar ajustes");
     apply_capture_preference(); invalidate_all();
     MessageBoxW(owner, (L"Configuración importada.\n\nRespaldo anterior:\n" + backup + L"\n\nLas posiciones de las ventanas se restaurarán al volver a abrir Elite Pen.").c_str(), L"Elite Pen", MB_OK | MB_ICONINFORMATION);
 }
 
-void Controller::save_preferences() {
+void Controller::save_preferences(std::string_view operation) {
     preferences_.zoom_factor = state_.zoom_factor;
     preferences_.thickness = state_.thickness;
     preferences_.color = state_.color;
-    preferences_store_.save(preferences_);
+    preferences_store_.save(preferences_, operation);
 }
 
 bool Controller::zoom_active() const noexcept {

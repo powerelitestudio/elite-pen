@@ -1,5 +1,6 @@
 #include "preferences.hpp"
 #include "color_values.hpp"
+#include "koolertron_profile.hpp"
 #include <map>
 #include <locale>
 
@@ -15,6 +16,60 @@
 namespace elite_pen::win {
 
 namespace {
+
+constexpr std::array<const char*, kHotkeyActionCount> kHotkeyKeys{{
+    "HotkeyInteract", "HotkeyVisibility", "HotkeyWhiteboard", "HotkeyUndo",
+    "HotkeyRedo", "HotkeyClear", "HotkeyZoom", "HotkeyBlackboard",
+    "HotkeyPen", "HotkeyHighlighter", "HotkeyEraser", "HotkeyLine",
+    "HotkeyRectangle", "HotkeyEllipse", "HotkeyArrow", "HotkeyCurvedArrow",
+    "HotkeyText", "HotkeyScreenshot", "HotkeyColorPanel", "HotkeyGeometryPanel",
+    "HotkeyToolPanel", "HotkeySettings", "HotkeyPaletteCollapse",
+    "HotkeyColorBlack", "HotkeyColorYellow", "HotkeyColorBlue",
+    "HotkeyColorRed", "HotkeyColorGreen", "HotkeyColorPurple",
+    "HotkeyColorPanelAlternate",
+    "HotkeyPentagon", "HotkeyHexagon",
+    "HotkeyCross", "HotkeyCheckmark", "HotkeyWarning", "HotkeyProhibition",
+    "HotkeyEmojiPanel", "HotkeyEmojiFavorite1", "HotkeyEmojiFavorite2",
+    "HotkeyEmojiFavorite3", "HotkeyEmojiFavorite4", "HotkeyEmojiFavorite5",
+    "HotkeyEmojiFavorite6", "HotkeyEmojiFavorite7", "HotkeyEmojiFavorite8",
+    "HotkeyFocusToggle",
+    "HotkeyFocusSelect",
+    "HotkeyFocusMask",
+    "HotkeyFocusMasksToggle",
+    "HotkeyFocusIsolation",
+    "HotkeyFocusOverview",
+    "HotkeyFocusNext",
+    "HotkeyFocusPrevious",
+    "HotkeyFocusRecall1",
+    "HotkeyFocusRecall2",
+    "HotkeyFocusRecall3",
+    "HotkeyFocusRecall4",
+    "HotkeyFocusRecall5",
+    "HotkeyFocusRecall6",
+    "HotkeyFocusRecall7",
+    "HotkeyFocusRecall8",
+    "HotkeyFocusSave1",
+    "HotkeyFocusSave2",
+    "HotkeyFocusSave3",
+    "HotkeyFocusSave4",
+    "HotkeyFocusSave5",
+    "HotkeyFocusSave6",
+    "HotkeyFocusSave7",
+    "HotkeyFocusSave8",
+    "HotkeyBoardOpen",
+    "HotkeyTriangle", "HotkeySquare", "HotkeyHeptagon", "HotkeyOctagon",
+    "HotkeyCurvedArrowDown",
+    "HotkeyZoomFreeze", "HotkeyZoomFullscreen", "HotkeyZoomLens",
+    "HotkeyZoomDocked", "HotkeyZoomCycleView", "HotkeyZoomInvert",
+    "HotkeyZoomOverview", "HotkeyZoomIn", "HotkeyZoomOut",
+    "HotkeyZoomEdit",
+    "HotkeyBoardPen", "HotkeyBoardHighlighter", "HotkeyBoardEraser", "HotkeyBoardSelect", "HotkeyBoardHand", "HotkeyBoardFullscreen", "HotkeyBoardBackground", "HotkeyBoardInkToText"
+}};
+
+std::wstring hotkey_key(std::size_t index) {
+    const std::string_view name = kHotkeyKeys[index];
+    return {name.begin(), name.end()};
+}
 
 std::wstring executable_directory() {
     std::wstring buffer(32768, L'\0');
@@ -125,9 +180,8 @@ PreferencesStore::PreferencesStore() {
     path_ = (directory / L"settings.ini").wstring();
 }
 
-Preferences PreferencesStore::load() const {
+Preferences PreferencesStore::load_settings(std::bitset<kHotkeyActionCount>& missing) const {
     Preferences result;
-    if (!std::filesystem::exists(path_)) return result;
     result.hotkey_scheme_version = std::clamp(
         read_int(path_, L"HotkeySchemeVersion", 1), 1,
         kCurrentHotkeySchemeVersion);
@@ -207,57 +261,12 @@ Preferences PreferencesStore::load() const {
             result.board_font = std::move(wide);
         }
     }
-    constexpr std::array<const wchar_t*, kHotkeyActionCount> hotkey_keys{{
-        L"HotkeyInteract", L"HotkeyVisibility", L"HotkeyWhiteboard", L"HotkeyUndo",
-        L"HotkeyRedo", L"HotkeyClear", L"HotkeyZoom", L"HotkeyBlackboard",
-        L"HotkeyPen", L"HotkeyHighlighter", L"HotkeyEraser", L"HotkeyLine",
-        L"HotkeyRectangle", L"HotkeyEllipse", L"HotkeyArrow", L"HotkeyCurvedArrow",
-        L"HotkeyText", L"HotkeyScreenshot", L"HotkeyColorPanel", L"HotkeyGeometryPanel",
-        L"HotkeyToolPanel", L"HotkeySettings", L"HotkeyPaletteCollapse",
-        L"HotkeyColorBlack", L"HotkeyColorYellow", L"HotkeyColorBlue",
-        L"HotkeyColorRed", L"HotkeyColorGreen", L"HotkeyColorPurple",
-        L"HotkeyColorPanelAlternate",
-        L"HotkeyPentagon", L"HotkeyHexagon",
-        L"HotkeyCross", L"HotkeyCheckmark", L"HotkeyWarning", L"HotkeyProhibition",
-        L"HotkeyEmojiPanel", L"HotkeyEmojiFavorite1", L"HotkeyEmojiFavorite2",
-        L"HotkeyEmojiFavorite3", L"HotkeyEmojiFavorite4", L"HotkeyEmojiFavorite5",
-        L"HotkeyEmojiFavorite6", L"HotkeyEmojiFavorite7", L"HotkeyEmojiFavorite8",
-        L"HotkeyFocusToggle",
-        L"HotkeyFocusSelect",
-        L"HotkeyFocusMask",
-        L"HotkeyFocusMasksToggle",
-        L"HotkeyFocusIsolation",
-        L"HotkeyFocusOverview",
-        L"HotkeyFocusNext",
-        L"HotkeyFocusPrevious",
-        L"HotkeyFocusRecall1",
-        L"HotkeyFocusRecall2",
-        L"HotkeyFocusRecall3",
-        L"HotkeyFocusRecall4",
-        L"HotkeyFocusRecall5",
-        L"HotkeyFocusRecall6",
-        L"HotkeyFocusRecall7",
-        L"HotkeyFocusRecall8",
-        L"HotkeyFocusSave1",
-        L"HotkeyFocusSave2",
-        L"HotkeyFocusSave3",
-        L"HotkeyFocusSave4",
-        L"HotkeyFocusSave5",
-        L"HotkeyFocusSave6",
-        L"HotkeyFocusSave7",
-        L"HotkeyFocusSave8",
-        L"HotkeyBoardOpen",
-        L"HotkeyTriangle", L"HotkeySquare", L"HotkeyHeptagon", L"HotkeyOctagon",
-        L"HotkeyCurvedArrowDown",
-        L"HotkeyZoomFreeze", L"HotkeyZoomFullscreen", L"HotkeyZoomLens",
-        L"HotkeyZoomDocked", L"HotkeyZoomCycleView", L"HotkeyZoomInvert",
-        L"HotkeyZoomOverview", L"HotkeyZoomIn", L"HotkeyZoomOut",
-        L"HotkeyZoomEdit",
-        L"HotkeyBoardPen", L"HotkeyBoardHighlighter", L"HotkeyBoardEraser", L"HotkeyBoardSelect", L"HotkeyBoardHand", L"HotkeyBoardFullscreen", L"HotkeyBoardBackground", L"HotkeyBoardInkToText"
-    }};
-    for (std::size_t index = 0; index < hotkey_keys.size(); ++index) {
-        result.hotkeys[index] = read_hotkey(path_, hotkey_keys[index],
-                                             kDefaultHotkeys[index]);
+    for (std::size_t index = 0; index < kHotkeyActionCount; ++index) {
+        const auto key = hotkey_key(index);
+        wchar_t saved[64]{};
+        missing[index] = GetPrivateProfileStringW(L"ElitePen", key.c_str(), L"", saved,
+            static_cast<DWORD>(std::size(saved)), path_.c_str()) == 0;
+        result.hotkeys[index] = read_hotkey(path_, key.c_str(), kDefaultHotkeys[index]);
     }
     if (result.hotkey_scheme_version < kCurrentHotkeySchemeVersion) {
         for (std::size_t index = 0; index < result.hotkeys.size(); ++index) {
@@ -270,10 +279,7 @@ Preferences PreferencesStore::load() const {
     // Missing new defaults must never displace an existing user's combination.
     for (std::size_t index = static_cast<std::size_t>(HotkeyAction::FocusToggle);
          index < static_cast<std::size_t>(HotkeyAction::ZoomFreeze); ++index) {
-        wchar_t saved[64]{};
-        GetPrivateProfileStringW(L"ElitePen", hotkey_keys[index], L"", saved,
-            static_cast<DWORD>(std::size(saved)), path_.c_str());
-        if (saved[0] || !result.hotkeys[index].virtual_key) continue;
+        if (!missing[index] || !result.hotkeys[index].virtual_key) continue;
         for (std::size_t other = 0; other < kHotkeyActionCount; ++other) {
             if (other >= static_cast<std::size_t>(HotkeyAction::FocusToggle) &&
                 other < static_cast<std::size_t>(HotkeyAction::ZoomFreeze)) continue;
@@ -353,56 +359,8 @@ std::string preferences_ini(const Preferences& preferences) {
     std::string utf8(static_cast<std::size_t>(bytes), '\0');
     WideCharToMultiByte(CP_UTF8, 0, font.data(), static_cast<int>(font.size()), utf8.data(), bytes, nullptr, nullptr);
     content << utf8 << "\r\n";
-    constexpr std::array<const char*, kHotkeyActionCount> hotkey_keys{{
-        "HotkeyInteract", "HotkeyVisibility", "HotkeyWhiteboard", "HotkeyUndo",
-        "HotkeyRedo", "HotkeyClear", "HotkeyZoom", "HotkeyBlackboard",
-        "HotkeyPen", "HotkeyHighlighter", "HotkeyEraser", "HotkeyLine",
-        "HotkeyRectangle", "HotkeyEllipse", "HotkeyArrow", "HotkeyCurvedArrow",
-        "HotkeyText", "HotkeyScreenshot", "HotkeyColorPanel", "HotkeyGeometryPanel",
-        "HotkeyToolPanel", "HotkeySettings", "HotkeyPaletteCollapse",
-        "HotkeyColorBlack", "HotkeyColorYellow", "HotkeyColorBlue",
-        "HotkeyColorRed", "HotkeyColorGreen", "HotkeyColorPurple",
-        "HotkeyColorPanelAlternate",
-        "HotkeyPentagon", "HotkeyHexagon",
-        "HotkeyCross", "HotkeyCheckmark", "HotkeyWarning", "HotkeyProhibition",
-        "HotkeyEmojiPanel", "HotkeyEmojiFavorite1", "HotkeyEmojiFavorite2",
-        "HotkeyEmojiFavorite3", "HotkeyEmojiFavorite4", "HotkeyEmojiFavorite5",
-        "HotkeyEmojiFavorite6", "HotkeyEmojiFavorite7", "HotkeyEmojiFavorite8",
-        "HotkeyFocusToggle",
-        "HotkeyFocusSelect",
-        "HotkeyFocusMask",
-        "HotkeyFocusMasksToggle",
-        "HotkeyFocusIsolation",
-        "HotkeyFocusOverview",
-        "HotkeyFocusNext",
-        "HotkeyFocusPrevious",
-        "HotkeyFocusRecall1",
-        "HotkeyFocusRecall2",
-        "HotkeyFocusRecall3",
-        "HotkeyFocusRecall4",
-        "HotkeyFocusRecall5",
-        "HotkeyFocusRecall6",
-        "HotkeyFocusRecall7",
-        "HotkeyFocusRecall8",
-        "HotkeyFocusSave1",
-        "HotkeyFocusSave2",
-        "HotkeyFocusSave3",
-        "HotkeyFocusSave4",
-        "HotkeyFocusSave5",
-        "HotkeyFocusSave6",
-        "HotkeyFocusSave7",
-        "HotkeyFocusSave8",
-        "HotkeyBoardOpen",
-        "HotkeyTriangle", "HotkeySquare", "HotkeyHeptagon", "HotkeyOctagon",
-        "HotkeyCurvedArrowDown",
-        "HotkeyZoomFreeze", "HotkeyZoomFullscreen", "HotkeyZoomLens",
-        "HotkeyZoomDocked", "HotkeyZoomCycleView", "HotkeyZoomInvert",
-        "HotkeyZoomOverview", "HotkeyZoomIn", "HotkeyZoomOut",
-        "HotkeyZoomEdit",
-        "HotkeyBoardPen", "HotkeyBoardHighlighter", "HotkeyBoardEraser", "HotkeyBoardSelect", "HotkeyBoardHand", "HotkeyBoardFullscreen", "HotkeyBoardBackground", "HotkeyBoardInkToText"
-    }};
-    for (std::size_t index = 0; index < hotkey_keys.size(); ++index) {
-        content << hotkey_keys[index] << '=' << preferences.hotkeys[index].modifiers
+    for (std::size_t index = 0; index < kHotkeyActionCount; ++index) {
+        content << kHotkeyKeys[index] << '=' << preferences.hotkeys[index].modifiers
                 << ',' << preferences.hotkeys[index].virtual_key << "\r\n";
     }
 
@@ -426,8 +384,6 @@ bool write_settings_atomic(const std::wstring& path, const std::string& content)
 }
 
 } // namespace
-bool PreferencesStore::save(const Preferences& preferences) const {
-    return write_settings_atomic(path_, preferences_ini(preferences));
-}
 #include "preferences_transfer.inl"
+#include "preferences_files.inl"
 }  // namespace elite_pen::win

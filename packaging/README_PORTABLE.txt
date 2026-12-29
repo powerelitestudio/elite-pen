@@ -1,6 +1,9 @@
-ELITE PEN 2.21.0 — EDICION PORTABLE
+ELITE PEN 2.22.0 — EDICION PORTABLE
 
-NUEVO 2.21.0: Triangulo, Hexagono, Heptagono, Octagono y las dos flechas curvas con
+NUEVO 2.22.0: Perfil Koolertron en Configuracion > Atajos, guardado aparte en
+data\koolertron-profile.ini. Abrir el programa dos veces ya no borra preferencias.
+
+DESDE 2.21.0: Triangulo, Hexagono, Heptagono, Octagono y las dos flechas curvas con
 acceso directo en la caja de herramientas de Board.
 
 DESDE 2.20.0: Triangulo, Cuadrado, Heptagono, Octagono y Flecha curva concava
@@ -175,7 +178,7 @@ Configuracion.
 
 SOPORTE
 -------
-Producto de Power Elite Studio. Version 2.21.0.
+Producto de Power Elite Studio. Version 2.22.0.
 Sitio oficial: https://powerelite.studio/
 Codigo fuente: https://github.com/powerelitestudio/elite-pen
 

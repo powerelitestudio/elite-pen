@@ -332,6 +332,26 @@ Board pueden compartir teclas por ser contextos excluyentes; un atajo global se
 comprueba contra ambos. Las teclas reservadas de documento no se reasignan en Board.
 Cambiar un atajo contextual solo actualiza preferencias; no vuelve a registrar globals.
 
+### Perfil Koolertron y escritura de preferencias — 2.22.0
+
+`koolertron_profile.hpp` reúne las reglas sin ventanas ni archivos; `preferences_files.inl`, la
+carga, el guardado y el registro. `Preferences::hotkeys` siempre es lo que está en uso: con el
+perfil activo sus 15 acciones lo reflejan, así que menús, pizarra y RegisterHotKey no
+distinguen el origen. `KoolertronProfile::general` guarda a qué volver al desactivarlo.
+
+`koolertron-profile.ini` y `settings.ini` se reconstruyen entre sí: el perfil repone atajos
+perdidos y el mapa en `settings.ini` recrea un perfil ausente (ocho coincidencias o más).
+En el perfil, `off` es la única forma de vaciar una tecla. En JSON va en la sección opcional
+`koolertron`, que solo se escribe si existe, para no romper la lectura en versiones previas.
+
+`Controller::shutdown` solo guarda si llegó a cargar preferencias: la segunda copia termina
+antes. `PreferencesStore::load` distingue archivo ausente de ilegible; si es ilegible, el primer
+guardado lo aparta como `settings.ini.unreadable` o no escribe. Cada guardado recibe el nombre
+de su operación y registra en `hotkeys.log` los atajos que pasan a `0,0` respecto al disco.
+
+`PaletteWindow::apply_hotkeys` registra todo lo disponible y devuelve lo rechazado. El icono de
+la bandeja se crea antes, porque los avisos se muestran desde él.
+
 ### Figuras con botón propio en Board — 2.21.0
 
 `board_ui::kPanelShapes` relaciona cada botón (26–29 y 38–43) con su `Tool`. La usan la

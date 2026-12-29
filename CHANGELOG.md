@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 2.22.0 — 2026-12-29
+
+- Corregido: abrir Elite Pen cuando ya estaba abierto guardaba valores de fábrica sobre la configuración. Si Windows se apagaba después, se perdían atajos, colores personalizados y la posición de la paleta. La segunda copia ya no guarda nada.
+- **Configuración → Atajos → Perfil Koolertron**: perfil opcional y persistente para el HCY-K016, guardado aparte de los atajos generales. Se activa con una casilla y tiene su propio botón **Restaurar atajos del Koolertron**, que pregunta solo si va a sustituir un cambio tuyo. Quien ya usaba el mapa lo recibe activado, sin atajos duplicados.
+- El perfil sobrevive al restablecimiento general, a importar archivos anteriores y a un `settings.ini` dañado o vacío. Una tecla desactivada a propósito se distingue de una que falta.
+- Un atajo ocupado por otro programa ya no desactiva todos los demás. El aviso nombra tecla, acción y combinación, y la asignación se conserva; antes, al iniciar, ni siquiera llegaba a mostrarse.
+- Importar ya no se cancela por un atajo ocupado. **Restablecer atajos** pide confirmación y muestra lo que se perderá.
+- `hotkeys.log` registra qué operación deja vacío un atajo. Si `settings.ini` no se puede leer, se conserva una copia antes de escribir.
+- Exportar ajustes incluye el perfil si lo usas; esos archivos requieren 2.22.0. Guía en [docs/KOOLERTRON.md](docs/KOOLERTRON.md).
+
 ## 2.21.4 — 2026-12-26 (integración local del estudio)
 
 - Koolertron HCY-K016: sincronización nativa optativa de iluminación con la tinta de escritorio y Board. Se activa con Elite Pen y restaura las luces anteriores al salir; no requiere auxiliar Python ni Inicio de Windows.

@@ -1,6 +1,6 @@
-# Elite Pen 2.21.0 — contrato de producto
+# Elite Pen 2.22.0 — contrato de producto
 
-Estado: versión 2.21.0 implementada como software de código abierto bajo Apache
+Estado: versión 2.22.0 implementada como software de código abierto bajo Apache
 License 2.0.
 
 ## 0. Pizarra editable
@@ -480,6 +480,18 @@ objetos, historial ni cámara. Accesible al 300 %, contraído y en pantalla comp
 - Mismas figuras en el panel del escritorio (Paleta y Lineal), pizarras rápidas, zoom y
   menú Figuras de Board, con vista previa, color, grosor, borrado, historial y guardado.
 - Sus cinco atajos globales llegan sin asignar y no desplazan los existentes.
+
+## Perfil Koolertron y atajos persistentes — 2.22.0
+
+- El perfil del HCY-K016 es opcional, se activa de forma explícita y se guarda aparte de los
+  atajos generales. Se activa sin preguntar únicamente si la instalación ya usaba ese mapa.
+- Mientras está activo decide sobre sus 15 acciones; cada acción tiene un único atajo.
+  Restablecer, importar un archivo sin sección Koolertron o perder `settings.ini` no lo cambia.
+- Una entrada ausente toma el mapa aprobado; una tecla desactivada por el usuario sigue así.
+- Restaurar actúa solo sobre el mapa y confirma si va a sustituir una personalización.
+- K14 pertenece a un acceso directo de Windows y K16 solo actúa en la pizarra editable.
+- Un atajo rechazado por Windows se identifica, se conserva y no afecta a los demás.
+- Abrir una segunda copia nunca modifica la configuración.
 
 ## Fila de figuras en Board — 2.21.0
 
