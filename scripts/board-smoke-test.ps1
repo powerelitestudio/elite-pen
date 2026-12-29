@@ -501,7 +501,7 @@ try {
  Start-Sleep -Milliseconds 3300
  Check ((Get-Item -LiteralPath $recovery).LastWriteTimeUtc -gt $savedAt) 'Idle recovery saves without an explicit save command'
  $null=Qa 11;Start-Sleep -Milliseconds 3300
- $app.Kill();$app.WaitForExit(5000)|Out-Null
+ $app.Kill();if(-not $app.WaitForExit(30000)){throw 'The killed application is still closing'}
  Start-App
  Check ((Qa 0) -eq $before+1 -and (Qa 19) -eq 1) 'Crash recovery restores ink and embedded image'
  Check ((Qa 23) -eq 300 -and (Qa 10) -eq 1) 'Recovery restores panel size and blackboard'

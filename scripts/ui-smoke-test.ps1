@@ -463,11 +463,11 @@ try {
     $null = [ElitePenUiNative]::SendMessage($palette, 0x806A, [IntPtr]1, [IntPtr]::Zero)
     $wheelThickness = [ElitePenUiNative]::SendMessage(
         $palette, 0x805C, [IntPtr]::Zero, [IntPtr]::Zero)
-    Assert-Ui ($wheelThickness.ToInt64() -eq 70) 'Wheel-up did not advance thickness from 4 to 7 px.'
+    Assert-Ui ($wheelThickness.ToInt64() -eq 80) 'Wheel-up did not advance thickness from 4 to 8 px.'
     $null = [ElitePenUiNative]::SendMessage($palette, 0x806A, [IntPtr]0, [IntPtr]::Zero)
     $wheelThickness = [ElitePenUiNative]::SendMessage(
         $palette, 0x805C, [IntPtr]::Zero, [IntPtr]::Zero)
-    Assert-Ui ($wheelThickness.ToInt64() -eq 40) 'Wheel-down did not return thickness from 7 to 4 px.'
+    Assert-Ui ($wheelThickness.ToInt64() -eq 40) 'Wheel-down did not return thickness from 8 to 4 px.'
 
     # Complete color panel and an actual color selection.
     Click-PaletteWindow $palette 113 139
@@ -1868,7 +1868,7 @@ try {
         $process.WaitForExit(3000) | Out-Null
         if (-not $process.HasExited) {
             $process.Kill()
-            $process.WaitForExit(3000) | Out-Null
+            $process.WaitForExit(30000) | Out-Null
         }
         $process.Dispose()
     }

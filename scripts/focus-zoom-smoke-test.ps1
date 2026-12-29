@@ -59,10 +59,11 @@ $null=[FocusNative]::SetThreadDpiAwarenessContext([IntPtr](-4))
 
 if($SourceFixture){
     Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-    Add-Type -ReferencedAssemblies @('System.Windows.Forms','System.Windows.Forms.Primitives',
+    $assemblies=if($PSVersionTable.PSEdition -eq 'Core'){@('System.Windows.Forms','System.Windows.Forms.Primitives',
         'System.Drawing.Common','System.Drawing.Primitives','System.ComponentModel.Primitives',
         'System.ComponentModel.TypeConverter','System.Runtime',
-        'System.Private.Windows.Core','System.Private.Windows.GdiPlus') @'
+        'System.Private.Windows.Core','System.Private.Windows.GdiPlus')}else{@('System.Windows.Forms','System.Drawing')}
+    Add-Type -ReferencedAssemblies $assemblies @'
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -85,7 +86,7 @@ public class FocusFixture : Form {
   e.Graphics.FillRectangle(Brushes.Goldenrod,1020,160,750,600);
   e.Graphics.FillRectangle(Brushes.MediumSeaGreen,100,800,1670,300);
   using(var title=new Font("Segoe UI",30,FontStyle.Bold)) {
-   e.Graphics.DrawString("ELITE PEN · ENFOQUE EN VIVO",title,Brushes.Black,100,60);
+   e.Graphics.DrawString("ELITE PEN - ENFOQUE EN VIVO",title,Brushes.Black,100,60);
    e.Graphics.DrawString("ZONA 1",title,Brushes.White,140,165);
    e.Graphics.DrawString("ZONA 2",title,Brushes.Black,1060,190);
    e.Graphics.DrawString("CONTEXTO COMPLETO",title,Brushes.White,140,820);
@@ -191,7 +192,7 @@ function Stop-Qa([Diagnostics.Process]$Target,[IntPtr]$Window,[uint32]$Message=0
 }
 $app=$null;$fixture=$null;$palette=[IntPtr]::Zero;$fixtureWindow=[IntPtr]::Zero
 try {
-    $fixture=Start-Process -FilePath (Get-Command pwsh).Source -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile','-File',('"'+$PSCommandPath+'"'),'-SourceFixture') `
+    $fixture=Start-Process -FilePath (Get-Process -Id $PID).Path -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile','-File',('"'+$PSCommandPath+'"'),'-SourceFixture') `
         -RedirectStandardOutput (Join-Path $captures 'fixture-output.log') -RedirectStandardError (Join-Path $captures 'fixture-error.log')
     $fixtureWindow=Find-Window $fixture.Id $null
     $null=[FocusNative]::ShowWindow($fixtureWindow,5)

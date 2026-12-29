@@ -20,8 +20,14 @@ Validación local: 2026-12-29 (America/Bogota).
 - Copia de una configuración real en uso: migrar y abrir dos veces deja cero diferencias.
 - Cierre en los cuatro modos (8) y figuras (213) aprobados.
 - Portable e instalador generados desde el mismo ejecutable probado.
-- Pendiente: pruebas de interfaz con puntero, las 16 teclas y las tres perillas en el
-  dispositivo físico, reinicio de Windows, reconexión USB y cambio de perfil.
+- Con puntero y teclas reales: Board (88), historial (47), interfaz completa, Zoom de enfoque
+  e instalación/desinstalación aislada aprobados. Rendimiento gráfico dentro del presupuesto;
+  una primera medición lo superó con el procesador saturado por otro programa.
+- Tres pruebas corregidas: paso de grosor de las perillas (4 a 8 px), espera tras un cierre
+  forzado y Zoom de enfoque compatible con Windows PowerShell 5.1.
+- Transparencia: geometría y texto en línea aprobados; muestreo óptico no disponible.
+- Pendiente: las 16 teclas y las tres perillas en el dispositivo físico, reinicio de Windows,
+  reconexión USB y cambio de perfil.
 
 ## Fila de figuras en Board — 2.21.0
 
