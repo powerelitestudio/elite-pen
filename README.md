@@ -10,17 +10,13 @@ pantalla para Windows, desarrollada por [Power Elite Studio](https://powerelite.
 Permite explicar sobre cualquier aplicación sin convertir la presentación en una
 sucesión de ventanas y menús.
 
-> **Estado:** acceso anticipado. La versión 2.22.0 guarda aparte los atajos del macropad
-> Koolertron y corrige la pérdida de preferencias al abrir el programa dos veces. La 2.21.1 permite controlar grosor y color
-> por perillas en el escritorio, Zoom y Board. La versión 2.21.0 añade una fila de acceso
-> directo a sus figuras más usadas. Desde 2.20.0 incluye triángulo, cuadrado,
-> heptágono, octágono y flecha curva cóncava hacia abajo. Conserva el cuentagotas,
-> el cambio rápido claro/oscuro en Board, los colores personalizados
-> persistentes y el respaldo de preferencias en JSON, incluida la fuente de Board.
-> Conserva los toques de lápiz corregidos en 2.16.1.
-> Incluye la pizarra editable
-> Whiteboard / Blackboard con lienzo navegable, presión del lápiz, imágenes,
-> selección y recuperación local. Conserva Zoom de enfoque, emojis y macropad.
+> **Estado:** acceso anticipado. La versión 2.22.0 corrige la pérdida de preferencias al
+> abrir el programa dos veces y añade soporte optativo para el macropad Koolertron
+> HCY-K016: atajos con perfil propio, luces que siguen el color de la tinta y perillas de
+> grosor y color. Incluye la pizarra editable Whiteboard / Blackboard con lienzo navegable,
+> presión del lápiz, imágenes y recuperación local; 16 figuras y símbolos, con acceso
+> directo a las más usadas; Zoom de enfoque, emojis, cuentagotas, colores personalizados y
+> respaldo de preferencias en JSON.
 
 Ofrece dos presentaciones del mismo motor: `Paleta`, inspirada en una paleta de
 pintor, y `Lineal`, una barra vertical ultracompacta. `Paleta` es el modo
@@ -181,7 +177,8 @@ se recupera dentro del monitor disponible más cercano.
 En **Configuración > Atajos** puedes cambiar todas estas combinaciones y asignar
 teclas a Máscaras, Aislar y Vista completa, que llegan sin asignar. Programa las
 mismas combinaciones en el macropad. Las personalizaciones anteriores se conservan;
-si otra aplicación ocupa un nuevo atajo, Elite Pen avisa para poder reasignarlo.
+si otra aplicación ocupa un atajo, Elite Pen avisa cuál es, lo conserva guardado y
+mantiene activos los demás.
 
 Este modo está pensado para presentar: sus clics eligen zonas y ocultaciones.
 Para interactuar con una aplicación ampliada, usa **Zoom editable**. Las máscaras
@@ -206,15 +203,14 @@ La compatibilidad de grabación mantiene la ruta DWM existente cuando OBS está 
 Los paquetes oficiales listos para usar se publican en
 [GitHub Releases](https://github.com/powerelitestudio/elite-pen/releases):
 
-La distribución publicada es 2.21.0. Reúne todo lo añadido desde 2.10.3: figuras,
-símbolos y tamaños nuevos, emojis, Zoom de enfoque, pizarra editable y colores
-personalizados. Las novedades están en el [historial de cambios](CHANGELOG.md).
+La distribución publicada es 2.22.0. Conserva todas tus preferencias, atajos y pizarras de
+las versiones anteriores. Las novedades están en el [historial de cambios](CHANGELOG.md).
 
-- [Descargar portable 2.21.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.21.0/Elite.Pen.Portable.2.21.0.zip):
+- [Descargar portable 2.22.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.22.0/Elite.Pen.Portable.2.22.0.zip):
   descomprime la carpeta y ejecuta `Elite Pen.exe`.
-- [Descargar instalador 2.21.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.21.0/Elite.Pen.Setup.2.21.0.exe):
+- [Descargar instalador 2.22.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.22.0/Elite.Pen.Setup.2.22.0.exe):
   instala por usuario, sin privilegios de administrador.
-- [Hashes SHA-256 de 2.21.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.21.0/SHA256SUMS.txt).
+- [Hashes SHA-256 de 2.22.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.22.0/SHA256SUMS.txt).
 
 Windows puede mostrar una advertencia de SmartScreen mientras los binarios no estén
 firmados digitalmente. Verifica siempre que la descarga provenga del repositorio
@@ -308,7 +304,8 @@ Los seis colores rápidos también son directos: `Ctrl+Shift+1` negro,
 `Ctrl+Shift+2` amarillo, `Ctrl+Shift+3` azul, `Ctrl+Shift+4` rojo,
 `Ctrl+Shift+5` verde y `Ctrl+Shift+6` morado. `Ctrl+Shift+7` o
 `Ctrl+Shift++` abre el selector completo. En las superficies activas de Elite Pen,
-`Ctrl+Shift+rueda` recorre los cinco grosores visuales sin abrir ningún panel.
+`Ctrl+Shift+rueda` recorre los grosores de 2 a 100 px y `Ctrl+Alt+rueda` los colores, sin
+abrir ningún panel.
 
 Con Lápiz seleccionado, los modificadores convierten temporalmente el siguiente
 arrastre sin cambiar de herramienta: `Shift` crea una línea, `Ctrl` un rectángulo,
@@ -346,7 +343,8 @@ misma combinación en su botón. Por ejemplo, F13, F14, F15 y F16 para los cuatr
 símbolos; se admiten F1–F24 sin modificadores y combinaciones con Ctrl, Alt, Shift o Win.
 Los atajos de figuras son globales y activan directamente la herramienta incluso
 desde modo cursor; después coloca el símbolo con un clic o un arrastre.
-Las asignaciones se guardan entre sesiones y se rechazan combinaciones ocupadas.
+Las asignaciones se guardan entre sesiones. Al editar, una combinación ocupada no se acepta
+y se explica quién la usa; **Supr** deja la acción sin atajo.
 
 Texto se escribe directamente desde el punto seleccionado: la superficie es
 transparente por píxel y solo muestra el caret y los caracteres, nunca una caja.

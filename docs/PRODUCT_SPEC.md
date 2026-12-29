@@ -70,8 +70,8 @@ Paleta es el valor predeterminado; la selección se conserva entre sesiones.
   salir del modo compacto. Su estado se conserva entre sesiones.
 - Los puntos de grosor seleccionan 2, 4, 7, 12 y 20 pixeles logicos; 4, el segundo
   punto de arriba hacia abajo, es el valor inicial y se configura desde Ajustes.
-  `Ctrl+Shift+rueda` recorre esos mismos cinco puntos cuando el puntero está sobre
-  una superficie activa de Elite Pen.
+  Sobre una superficie activa de Elite Pen, `Ctrl+Shift+rueda` recorre 2, 4, 8, 16, 24,
+  32, 48, 64, 80 y 100 píxeles y se detiene en los extremos.
 - La paleta se arrastra desde cualquier zona vacia y recuerda su posicion por monitor.
 - El arrastre usa coordenadas absolutas derivadas del puntero y no realimenta la
   posición ya desplazada de la ventana; debe seguir cada delta sin rebote ni lastre.
@@ -480,6 +480,13 @@ objetos, historial ni cámara. Accesible al 300 %, contraído y en pantalla comp
 - Mismas figuras en el panel del escritorio (Paleta y Lineal), pizarras rápidas, zoom y
   menú Figuras de Board, con vista previa, color, grosor, borrado, historial y guardado.
 - Sus cinco atajos globales llegan sin asignar y no desplazan los existentes.
+
+## Perillas y luces del macropad — 2.21.1 a 2.21.4
+
+- `Ctrl+Shift+rueda` cambia el grosor y `Ctrl+Alt+rueda` el color en escritorio, Zoom y
+  Board. El color recorre los ocho de Board y los guardados; no da la vuelta al llegar al final.
+- La iluminación del HCY-K016 puede seguir la tinta. Es optativa, solo escribe luces y
+  restaura las anteriores al cerrar.
 
 ## Perfil Koolertron y atajos persistentes — 2.22.0
 

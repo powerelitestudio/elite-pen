@@ -247,11 +247,12 @@ conserva un segundo documento en coordenadas de fuente, porque su contenido sí 
 Esta frontera hace contextuales Limpiar, Deshacer y Rehacer, mantiene compatibles las
 sesiones anteriores y evita que una operación de un modo contamine el otro.
 
-### ADR-007: atajos declarativos y registro transaccional
+### ADR-007: atajos declarativos y registro independiente
 
-Las ocho acciones globales se almacenan como modificadores y tecla virtual. Al cambiar
-una combinación se desregistran y registran todas como una transacción; si Windows
-rechaza alguna, se restaura el conjunto anterior. El formato INI es idéntico en las
+Las acciones globales se almacenan como modificadores y tecla virtual. Al cambiar una
+combinación se vuelven a registrar todas. Desde 2.22.0 cada una es independiente: si Windows
+rechaza alguna, se conserva guardada, se avisa y las demás siguen activas; al editar, una
+combinación rechazada no sustituye a la anterior. El formato INI es idéntico en las
 ediciones instalada y portable.
 
 ### ADR-008: temas mediante tokens compartidos
@@ -331,6 +332,14 @@ solo viven en ejecución; las preferencias se guardan por nombre. La validación
 Board pueden compartir teclas por ser contextos excluyentes; un atajo global se
 comprueba contra ambos. Las teclas reservadas de documento no se reasignan en Board.
 Cambiar un atajo contextual solo actualiza preferencias; no vuelve a registrar globals.
+
+### Perillas y luces del Koolertron — 2.21.1 a 2.21.4
+
+`style_steps.hpp` define los pasos acotados de grosor y color que comparten escritorio, Zoom
+y Board. `external_color.hpp` publica el color activo solo si existe `external-color.enabled`
+y `koolertron_rgb.hpp` lo envía al macropad desde un hilo propio, con una lista cerrada de
+comandos HID de información y luces. Un diario local permite restaurar las luces originales
+tras un cierre inesperado. Un fallo del dispositivo nunca interrumpe el dibujo.
 
 ### Perfil Koolertron y escritura de preferencias — 2.22.0
 

@@ -4,16 +4,15 @@
 
 | Versión | Soporte de seguridad |
 |---|---|
-| 2.7.x | Sí |
-| 2.6.x y anteriores | No; actualiza antes de reportar |
+| 2.22.x | Sí |
+| 2.21.x y anteriores | No; actualiza antes de reportar |
 
 Mientras Elite Pen esté en acceso anticipado, las correcciones se publican sobre la
 línea más reciente y no se mantienen ramas antiguas.
 
 ## Reportar una vulnerabilidad
 
-No publiques una vulnerabilidad ni datos sensibles en Issues. Cuando el repositorio
-sea público, usa **Security → Report a vulnerability** para enviar un informe privado.
+No publiques una vulnerabilidad ni datos sensibles en Issues. Usa **Security → Report a vulnerability** para enviar un informe privado.
 Si esa opción todavía no está habilitada, abre una incidencia sin detalles técnicos
 solicitando un canal privado o contacta a Power Elite Studio desde
 https://powerelite.studio/.

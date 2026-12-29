@@ -26,8 +26,13 @@ Validación local: 2026-12-29 (America/Bogota).
 - Tres pruebas corregidas: paso de grosor de las perillas (4 a 8 px), espera tras un cierre
   forzado y Zoom de enfoque compatible con Windows PowerShell 5.1.
 - Transparencia: geometría y texto en línea aprobados; muestreo óptico no disponible.
-- Pendiente: las 16 teclas y las tres perillas en el dispositivo físico, reinicio de Windows,
-  reconexión USB y cambio de perfil.
+- Versión instalada sobre 2.21.4 con respaldo: 15 de 15 atajos del mapa, ninguno rechazado, y
+  cero diferencias en los ajustes tras repetir K14 y tras cerrar y volver a abrir.
+- Dispositivo físico: el usuario confirmó que el macropad responde bien con la versión
+  instalada. No se registraron por separado el reinicio de Windows, la reconexión USB ni el
+  cambio de perfil.
+- Limitación conocida, anterior a esta versión: las casillas de Configuración > General no
+  muestran su estado y no se pueden activar desde la ventana.
 
 ## Fila de figuras en Board — 2.21.0
 

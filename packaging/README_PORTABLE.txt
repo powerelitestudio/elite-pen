@@ -1,7 +1,9 @@
 ELITE PEN 2.22.0 — EDICION PORTABLE
 
-NUEVO 2.22.0: Perfil Koolertron en Configuracion > Atajos, guardado aparte en
-data\koolertron-profile.ini. Abrir el programa dos veces ya no borra preferencias.
+NUEVO 2.22.0: abrir el programa dos veces ya no borra preferencias. Un atajo ocupado
+por otro programa no desactiva los demas y el aviso indica cual es. Perfil Koolertron
+HCY-K016 en Configuracion > Atajos, guardado aparte en data\koolertron-profile.ini.
+Perillas o rueda: Ctrl+Shift+rueda cambia el grosor y Ctrl+Alt+rueda el color.
 
 DESDE 2.21.0: Triangulo, Hexagono, Heptagono, Octagono y las dos flechas curvas con
 acceso directo en la caja de herramientas de Board.
@@ -103,6 +105,15 @@ ZOOM DE ENFOQUE
   interactuar con la app ampliada. Las ocultaciones son reversibles y salir
   devuelve el escritorio. Con OBS mantiene la ruta grabable DWM existente.
 
+MACROPAD KOOLERTRON HCY-K016 (OPCIONAL)
+---------------------------------------
+- Configuracion > Atajos > Perfil Koolertron activa su mapa de teclas, muestra cada una
+  y permite restaurarlo sin tocar los demas atajos.
+- Exportar ajustes incluye el perfil. Los archivos exportados con el requieren 2.22.0.
+- data\hotkeys.log anota que operacion deja vacio un atajo.
+- Guia completa, luces y recuperacion en otro equipo:
+  https://github.com/powerelitestudio/elite-pen/blob/main/docs/KOOLERTRON.md
+
 EMOJIS, FAVORITOS Y MACROPAD
 --------------------------
 - Herramientas > Emojis: 72 emojis de colores en tres categorias.
@@ -132,7 +143,8 @@ Ctrl+Shift+Z  Zoom
 Ctrl+Shift+D  Contraer / expandir Elite Pen
 Ctrl+Shift+1..6  Negro, amarillo, azul, rojo, verde y morado
 Ctrl+Shift+7 o Ctrl+Shift++  Selector completo de colores
-Ctrl+Shift+rueda  Recorrer los cinco grosores
+Ctrl+Shift+rueda  Recorrer los grosores, de 2 a 100 px
+Ctrl+Alt+rueda  Recorrer los colores, incluidos los guardados
 Esc           Volver al cursor / salir del zoom o de una pizarra
 
 Con Lapiz seleccionado: Shift+arrastre crea Linea; Ctrl+arrastre, Rectangulo;
