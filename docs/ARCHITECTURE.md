@@ -349,7 +349,7 @@ guardado mediante `generate-assets.ps1`. Hay un dibujo compacto hasta 24 px y ot
 32 px. `load_app_icon` pide a Windows el tamaño de cada uso (ventana, barra de tareas, área de
 notificación) para que no se encoja el de 32 px.
 
-### Motor de tinta para otras aplicaciones
+### Motor de tinta para otras aplicaciones — 2.23.0
 
 `src/engine` compila `Elite Pen Engine.exe`, un proceso sin ventanas que comparte `core`, `board`,
 `board_recognition` y `preferences` con la aplicación. Es un ejecutable aparte porque las versiones

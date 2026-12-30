@@ -1,6 +1,6 @@
 # Motor de tinta: contrato 1.0
 
-`Elite Pen Engine.exe` ofrece la tinta de Elite Pen a otras aplicaciones de la familia. Recibe puntos y devuelve trazos y figuras vectoriales, pasa escritura a texto y lee los ajustes. No abre ventanas, no usa la red y no escribe archivos.
+`Elite Pen Engine.exe` ofrece la tinta de Elite Pen a otras aplicaciones de la familia. Recibe puntos y devuelve trazos y figuras vectoriales, pasa escritura a texto y lee los ajustes. No abre ventanas, no usa la red y no escribe archivos. Se incluye desde Elite Pen 2.23.0.
 
 Se compila con el mismo código que la aplicación (`core`, `board`, `board_recognition` y `preferences`). Al actualizar Elite Pen se actualiza también el motor.
 
@@ -29,7 +29,7 @@ La edición portable también trae el motor, pero no deja rastro en el registro:
 Es la primera línea y no hay que pedirla:
 
 ```json
-{"engine":"elite-pen","contract":[1,0],"app":"2.22.1","ops":["draw","recognize","settings"],"tools":[{"id":"Pen","label":"Lápiz","input":"points"},{"id":"Line","label":"Línea","input":"box"}],"limits":{"line":16777216,"items":2000,"points":200000,"recognize":100000}}
+{"engine":"elite-pen","contract":[1,0],"app":"2.23.0","ops":["draw","recognize","settings"],"tools":[{"id":"Pen","label":"Lápiz","input":"points"},{"id":"Line","label":"Línea","input":"box"}],"limits":{"line":16777216,"items":2000,"points":200000,"recognize":100000}}
 ```
 
 `tools` trae todas las herramientas de esa versión: una figura nueva aparece ahí sin cambiar el contrato. `id` coincide con el nombre de la acción en `settings.keys`. `limits` indica bytes por línea, elementos y puntos por petición de `draw`, y puntos por petición de `recognize`.

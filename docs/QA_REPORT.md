@@ -1,6 +1,6 @@
-# Informe de calidad — Elite Pen 2.22.1
+# Informe de calidad — Elite Pen 2.23.0
 
-## Motor de tinta — sin publicar
+## Motor de tinta — 2.23.0
 
 Validación local: 2026-12-30 (America/Bogota).
 
@@ -23,9 +23,9 @@ Validación local: 2026-12-30 (America/Bogota).
   excepción es el resaltador con presión, descrita en [ENGINE.md](ENGINE.md).
 - Instalador con el motor abierto por otra aplicación: antes la actualización fallaba y la
   desinstalación dejaba el archivo. Ahora lo cierra, lo reemplaza y lo elimina. Se comprobó con
-  `installer-smoke-test.ps1 -SkipUi` sobre un instalador de identidad propia, para no tocar la
-  instalación del equipo. Falta repetirlo con el instalador que se publique.
-- Pruebas con puntero y teclado reales sobre el ejecutable con el motor: interfaz, Pizarra (88), zoom
+  `installer-smoke-test.ps1 -SkipUi` sobre el instalador de 2.23.0; la instalación previa del equipo
+  quedó igual.
+- Pruebas con puntero y teclado reales, hechas antes de cambiar el número de versión: interfaz, Pizarra (88), zoom
   de presentación, atajos de historial (47), Koolertron (48) y captura del zoom. Pasan todas, y también
   la de rendimiento con 5.000 trazos (cuadro medio en vivo: 0,97 ms).
 - La captura del zoom fallaba por la propia prueba, también con la versión anterior: Windows

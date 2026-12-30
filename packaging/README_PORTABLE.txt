@@ -1,6 +1,9 @@
-ELITE PEN 2.22.1 — EDICION PORTABLE
+ELITE PEN 2.23.0 — EDICION PORTABLE
 
-NUEVO 2.22.1: logo e icono nuevos, con el estilo de la familia Elite.
+NUEVO 2.23.0: incluye "Elite Pen Engine.exe", que presta la tinta de Elite Pen a otras
+aplicaciones Elite. El programa se abre y dibuja igual que antes.
+
+DESDE 2.22.1: logo e icono nuevos, con el estilo de la familia Elite.
 
 DESDE 2.22.0: abrir el programa dos veces ya no borra preferencias. Un atajo ocupado
 por otro programa no desactiva los demas y el aviso indica cual es. Perfil Koolertron
@@ -193,7 +196,7 @@ Configuracion.
 
 SOPORTE
 -------
-Producto de Power Elite Studio. Version 2.22.1.
+Producto de Power Elite Studio. Version 2.23.0.
 Sitio oficial: https://powerelite.studio/
 Codigo fuente: https://github.com/powerelitestudio/elite-pen
 

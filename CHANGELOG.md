@@ -1,8 +1,9 @@
 # Historial de cambios
 
-## Sin publicar
+## 2.23.0 — 2026-12-30
 
 - Motor de tinta para otras aplicaciones Elite: `Elite Pen Engine.exe` se instala junto al programa y ofrece sus trazos, figuras, escritura a texto y ajustes con un contrato versionado. No abre ventanas, no usa la red ni escribe ajustes. Elite Pen se abre y dibuja igual. Contrato en [docs/ENGINE.md](docs/ENGINE.md).
+- El instalador cierra el motor si otra aplicación lo está usando, para poder actualizar o desinstalar Elite Pen.
 
 ## 2.22.1 — 2026-12-29
 
