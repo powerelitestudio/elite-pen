@@ -31,7 +31,9 @@ LicenseFile=..\LICENSE
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern dynamic
-CloseApplications=yes
+; Lo unico que puede estar en uso es el motor de tinta: no guarda nada y quien lo usa lo
+; vuelve a arrancar. Elite Pen no llega aqui abierto, por AppMutex.
+CloseApplications=force
 RestartApplications=no
 AppMutex=Local\PowerEliteStudio.ElitePen.Singleton.v1
 ChangesAssociations=no
@@ -57,3 +59,6 @@ Name: "{autodesktop}\Elite Pen"; Filename: "{app}\{#MyAppExeName}"; Tasks: deskt
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Abrir Elite Pen"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ""Elite Pen Engine.exe"""; Flags: runhidden; RunOnceId: "StopEngine"

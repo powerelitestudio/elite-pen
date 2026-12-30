@@ -63,6 +63,21 @@ function Restore-ExistingInstallation {
     Remove-Item -LiteralPath $backup -Recurse -Force
 }
 
+# Another application of the family may have the engine open at any moment.
+function Open-InstalledEngine {
+    $start = New-Object Diagnostics.ProcessStartInfo -ArgumentList $installedEngine, '--contract 1'
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $process = [Diagnostics.Process]::Start($start)
+    if (-not "$($process.StandardOutput.ReadLine())".StartsWith('{"engine":"elite-pen"')) {
+        throw 'The installed engine does not answer.'
+    }
+    $process
+}
+
+$engineInUse = $null
 $hadUninstallKey = Test-Path -LiteralPath "Registry::$uninstallKey"
 if ($hadUninstallKey) { Invoke-Reg "export `"$uninstallKey`" `"$backup\uninstall.reg`" /y" }
 
@@ -94,6 +109,16 @@ try {
         (Get-FileHash -LiteralPath $installedEngine -Algorithm SHA256).Hash -ne
         (Get-FileHash -LiteralPath (Join-Path $repoRoot 'dist\Elite Pen\Elite Pen Engine.exe') -Algorithm SHA256).Hash) {
         throw 'Installed Elite Pen Engine.exe is missing or does not match the packaged one.'
+    }
+    $packagedEngineHash = (Get-FileHash -LiteralPath $installedEngine -Algorithm SHA256).Hash
+    [IO.File]::AppendAllText($installedEngine, 'older')
+    $engineInUse = Open-InstalledEngine
+    $update = Start-Process -FilePath $installer -ArgumentList $installArguments `
+        -PassThru -Wait -WindowStyle Hidden
+    if ($update.ExitCode -ne 0) { throw "Updating with the engine open exited with $($update.ExitCode)." }
+    if (-not $engineInUse.WaitForExit(5000) -or
+        (Get-FileHash -LiteralPath $installedEngine -Algorithm SHA256).Hash -ne $packagedEngineHash) {
+        throw 'Updating with the engine open did not replace it.'
     }
     $installedDocuments = @{
         'LICENSE.txt' = Join-Path $repoRoot 'LICENSE'
@@ -143,6 +168,7 @@ try {
 
     $uninstaller = Join-Path $target 'unins000.exe'
     if (-not (Test-Path -LiteralPath $uninstaller)) { throw 'Uninstaller is missing.' }
+    $engineInUse = Open-InstalledEngine
     $uninstallation = Start-Process -FilePath $uninstaller `
         -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') `
         -PassThru -Wait -WindowStyle Hidden
@@ -159,8 +185,10 @@ try {
             Start-Sleep -Milliseconds 250
         }
     }
+    if (Test-Path -LiteralPath $installedEngine) { throw 'Uninstalling with the engine open left it behind.' }
 } finally {
     try {
+        if ($engineInUse -and -not $engineInUse.HasExited) { $engineInUse.Kill() }
         if (Test-Path -LiteralPath $target) {
             Start-Sleep -Milliseconds 500
             Remove-Item -LiteralPath $target -Recurse -Force

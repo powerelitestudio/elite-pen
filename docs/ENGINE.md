@@ -12,6 +12,8 @@ Se compila con el mismo código que la aplicación (`core`, `board`, `board_reco
 
 Para consultar solo la versión, se arranca con la entrada cerrada: saluda y termina.
 
+La edición portable también trae el motor, pero no deja rastro en el registro: el cliente solo la encuentra si la persona le indica la carpeta.
+
 ## Conversación
 
 - Arranque: `"Elite Pen Engine.exe" --contract 1 [--idle segundos]`.
@@ -20,6 +22,7 @@ Para consultar solo la versión, se arranca con la entrada cerrada: saluda y ter
 - `draw` y `settings` responden en orden. `recognize` responde cuando acaba, quizá después de peticiones posteriores.
 - Al cerrarse la entrada, termina con código 0 después de responder lo pendiente. Espera el reconocimiento 30 segundos como máximo.
 - Tras `--idle` segundos sin peticiones (120 si no se indica; 0, nunca) termina solo, para no estorbar la actualización de Elite Pen. Si el proceso acaba sin responder, el cliente lo arranca otra vez y repite la petición.
+- Al actualizar o desinstalar Elite Pen, el instalador cierra el motor aunque esté en uso. Antes de arrancarlo de nuevo, el cliente comprueba que el archivo sigue ahí y vuelve a leer el saludo: puede ser otra versión.
 
 ### Saludo
 

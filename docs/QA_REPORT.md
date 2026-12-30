@@ -8,7 +8,11 @@ Validación local: 2026-12-30 (America/Bogota).
   herramientas, presión, límites, peticiones dañadas, reconocimiento, ajustes, cierre y reposo.
   Compara además 34 respuestas guardadas en `tests/fixtures/engine-v1.jsonl`.
 - Aplicación sin cambios de dibujo: 378 dibujos de `draw_drawable` (todas las herramientas, seis
-  grosores y tres escalas) dan los mismos píxeles antes y después de compartir la geometría.
+  grosores y tres escalas) dan los mismos píxeles antes y después de compartir la geometría. Una
+  segunda comparación independiente, con 1.104 dibujos que incluyen trazos con presión y al azar,
+  dio el mismo resultado.
+- Peticiones dañadas al azar: 2,6 millones, todas con respuesta válida y sin que el motor se cerrara.
+- Ajustes reales de un equipo en uso: leídos sin cambiar sus archivos.
 - `figures-smoke-test.ps1`: 213 comprobaciones aprobadas con el ejecutable anterior y con el nuevo,
   y sus cuatro capturas son iguales byte a byte.
 - Cierre de Windows (8), bordes de la lente (80) y transparencia aprobados en copias aisladas. En la
@@ -17,7 +21,11 @@ Validación local: 2026-12-30 (America/Bogota).
   aprobados.
 - Trazos del motor frente a los de Elite Pen: coinciden salvo el suavizado de los bordes. La
   excepción es el resaltador con presión, descrita en [ENGINE.md](ENGINE.md).
-- No se ejecutaron las pruebas que mueven el puntero o escriben, ni la del instalador.
+- Instalador con el motor abierto por otra aplicación: antes la actualización fallaba y la
+  desinstalación dejaba el archivo. Ahora lo cierra, lo reemplaza y lo elimina. Se comprobó con
+  `installer-smoke-test.ps1 -SkipUi` sobre un instalador de identidad propia, para no tocar la
+  instalación del equipo. Falta repetirlo con el instalador que se publique.
+- No se ejecutaron las pruebas que mueven el puntero o escriben, ni la de rendimiento de dibujo.
 
 ## Logo e icono de Windows — 2.22.1
 
