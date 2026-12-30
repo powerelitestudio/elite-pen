@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
@@ -66,8 +66,9 @@ $process = $null
 try {
     $process = Start-Process -FilePath $executable -WindowStyle Hidden -PassThru
     for ($elapsed = 0; $elapsed -lt 5000; $elapsed += 25) {
-        $process.Refresh()
-        $palette = $process.MainWindowHandle
+        # MainWindowHandle may return the drawing overlay, which ignores the action.
+        $palette = [ElitePenZoomCaptureQa]::FindForProcess(
+            'ElitePen.Palette', 'Elite Pen', [uint32]$process.Id)
         if ($palette -ne [IntPtr]::Zero) { break }
         Start-Sleep -Milliseconds 25
     }

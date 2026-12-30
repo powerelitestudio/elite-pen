@@ -25,7 +25,12 @@ Validación local: 2026-12-30 (America/Bogota).
   desinstalación dejaba el archivo. Ahora lo cierra, lo reemplaza y lo elimina. Se comprobó con
   `installer-smoke-test.ps1 -SkipUi` sobre un instalador de identidad propia, para no tocar la
   instalación del equipo. Falta repetirlo con el instalador que se publique.
-- No se ejecutaron las pruebas que mueven el puntero o escriben, ni la de rendimiento de dibujo.
+- Pruebas con puntero y teclado reales sobre el ejecutable con el motor: interfaz, Pizarra (88), zoom
+  de presentación, atajos de historial (47), Koolertron (48) y captura del zoom. Pasan todas, y también
+  la de rendimiento con 5.000 trazos (cuadro medio en vivo: 0,97 ms).
+- La captura del zoom fallaba por la propia prueba, también con la versión anterior: Windows
+  PowerShell leía mal un título con raya y a veces tomaba la capa de dibujo por la paleta. Corregida,
+  pasa 16 de 16 veces, alternando ambas versiones.
 
 ## Logo e icono de Windows — 2.22.1
 
