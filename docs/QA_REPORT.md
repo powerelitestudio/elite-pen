@@ -12,15 +12,15 @@ Validación local: 2026-12-29 (America/Bogota).
   oscuros sobre fondo claro ni oscuro. En una copia aislada, a 125 %, la ventana recibe 40 px y
   el icono pequeño 20 px.
 - El generador del icono da el mismo archivo al repetirlo y rechaza un dibujo que toque el borde.
-- Portable e instalador generados desde el mismo ejecutable probado. El guion del instalador solo
-  cambia de versión e icono respecto al de 2.22.0.
+- Portable e instalador generados desde el mismo ejecutable probado. Con el instalador publicado:
+  instalación, comparación de archivos y desinstalación aprobadas mediante
+  `installer-smoke-test.ps1 -SkipUi`.
 - No se repitieron las pruebas que mueven el puntero. En la última pasada con el instalador de
   2.22.0, la interfaz falló una sola medida: el primer instante de la animación de entrada del
   Zoom, que sí terminó en su tamaño. La misma prueba había pasado antes con ese ejecutable. La
   causa probable es que lee dos valores en momentos distintos; no está confirmada.
-- El mismo cambio, compilado antes de subir el número de versión, se instaló en el equipo del
-  estudio con respaldo: atajos registrados, perfil Koolertron igual y cero diferencias en los
-  ajustes.
+- Versión instalada en el equipo del estudio con respaldo: atajos registrados, perfil Koolertron
+  igual y cero diferencias en los ajustes.
 
 ## Perfil Koolertron y pérdida de atajos — 2.22.0
 
