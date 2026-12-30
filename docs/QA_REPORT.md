@@ -1,4 +1,26 @@
-# Informe de calidad — Elite Pen 2.22.0
+# Informe de calidad — Elite Pen 2.22.1
+
+## Logo e icono de Windows — 2.22.1
+
+Validación local: 2026-12-29 (America/Bogota).
+
+- Release compilada sin errores ni advertencias. El único cambio de comportamiento está en la
+  carga del icono; el resto del código es el de 2.22.0.
+- Núcleo, 431 comprobaciones de Board, preferencias, luces (264), cuentagotas (9) y rendimiento
+  CPU aprobados.
+- Icono extraído del ejecutable en sus nueve tamaños, de 16 a 256 px, en 32 bits y sin bordes
+  oscuros sobre fondo claro ni oscuro. En una copia aislada, a 125 %, la ventana recibe 40 px y
+  el icono pequeño 20 px.
+- El generador del icono da el mismo archivo al repetirlo y rechaza un dibujo que toque el borde.
+- Portable e instalador generados desde el mismo ejecutable probado. El guion del instalador solo
+  cambia de versión e icono respecto al de 2.22.0.
+- No se repitieron las pruebas que mueven el puntero. En la última pasada con el instalador de
+  2.22.0, la interfaz falló una sola medida: el primer instante de la animación de entrada del
+  Zoom, que sí terminó en su tamaño. La misma prueba había pasado antes con ese ejecutable. La
+  causa probable es que lee dos valores en momentos distintos; no está confirmada.
+- El mismo cambio, compilado antes de subir el número de versión, se instaló en el equipo del
+  estudio con respaldo: atajos registrados, perfil Koolertron igual y cero diferencias en los
+  ajustes.
 
 ## Perfil Koolertron y pérdida de atajos — 2.22.0
 

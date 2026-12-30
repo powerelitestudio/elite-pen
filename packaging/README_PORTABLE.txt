@@ -1,6 +1,8 @@
-ELITE PEN 2.22.0 — EDICION PORTABLE
+ELITE PEN 2.22.1 — EDICION PORTABLE
 
-NUEVO 2.22.0: abrir el programa dos veces ya no borra preferencias. Un atajo ocupado
+NUEVO 2.22.1: logo e icono nuevos, con el estilo de la familia Elite.
+
+DESDE 2.22.0: abrir el programa dos veces ya no borra preferencias. Un atajo ocupado
 por otro programa no desactiva los demas y el aviso indica cual es. Perfil Koolertron
 HCY-K016 en Configuracion > Atajos, guardado aparte en data\koolertron-profile.ini.
 Perillas o rueda: Ctrl+Shift+rueda cambia el grosor y Ctrl+Alt+rueda el color.
@@ -190,7 +192,7 @@ Configuracion.
 
 SOPORTE
 -------
-Producto de Power Elite Studio. Version 2.22.0.
+Producto de Power Elite Studio. Version 2.22.1.
 Sitio oficial: https://powerelite.studio/
 Codigo fuente: https://github.com/powerelitestudio/elite-pen
 

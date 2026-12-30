@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## Sin publicar
+## 2.22.1 — 2026-12-29
 
 - Nuevo logo: un lápiz que escribe la «e» de Elite en un solo trazo, en amarillo y con el estilo de Elite Pulse, Elite Slides y Elite Dictation. Sustituye a la paleta ilustrada en el programa, el instalador y el README.
 - El icono de Windows pasa de un solo tamaño con 16 colores a nueve tamaños en color completo, con un dibujo más grueso hasta 24 px. La barra de tareas y el área de notificación piden el tamaño que les corresponde.

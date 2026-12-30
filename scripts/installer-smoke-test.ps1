@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param()
+param(
+    # Omite la prueba de interfaz, que mueve el puntero: instala, compara y desinstala.
+    [switch]$SkipUi
+)
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -81,6 +84,11 @@ try {
     if (-not (Test-Path -LiteralPath $installedExecutable)) {
         throw 'Installer completed but Elite Pen.exe is missing.'
     }
+    $packagedExecutable = Join-Path $repoRoot 'dist\Elite Pen\Elite Pen.exe'
+    if ((Get-FileHash -LiteralPath $installedExecutable -Algorithm SHA256).Hash -ne
+        (Get-FileHash -LiteralPath $packagedExecutable -Algorithm SHA256).Hash) {
+        throw 'Installed Elite Pen.exe does not match the packaged one.'
+    }
     $installedDocuments = @{
         'LICENSE.txt' = Join-Path $repoRoot 'LICENSE'
         'NOTICE' = Join-Path $repoRoot 'NOTICE'
@@ -97,29 +105,31 @@ try {
             throw "Installed $($document.Key) does not match the repository source."
         }
     }
-    $powerShell = (Get-Process -Id $PID).Path
-    $uiTestScript = Join-Path $PSScriptRoot 'ui-smoke-test.ps1'
-    $uiTestLog = Join-Path $repoRoot 'artifacts\qa\installer-ui-smoke.log'
-    $uiTestErrorLog = Join-Path $repoRoot 'artifacts\qa\installer-ui-smoke-error.log'
-    foreach ($uiLog in @($uiTestLog, $uiTestErrorLog)) {
-        if (Test-Path -LiteralPath $uiLog) { Remove-Item -LiteralPath $uiLog -Force }
-    }
-    $uiTestArguments = @('-NoProfile', '-File', "`"$uiTestScript`"",
-                         '-ExecutablePath', "`"$installedExecutable`"")
-    $uiTest = Start-Process -FilePath $powerShell -ArgumentList $uiTestArguments `
-        -PassThru -Wait -WindowStyle Hidden -RedirectStandardOutput $uiTestLog `
-        -RedirectStandardError $uiTestErrorLog
-    if ($uiTest.ExitCode -ne 0) {
-        $uiDetails = @($uiTestLog, $uiTestErrorLog) |
-            Where-Object { Test-Path -LiteralPath $_ } |
-            ForEach-Object { Get-Content -LiteralPath $_ -Raw } |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-        $uiSummary = if ($uiDetails) {
-            $uiDetails -join [Environment]::NewLine
-        } else {
-            'No UI diagnostic output was produced.'
+    if (-not $SkipUi) {
+        $powerShell = (Get-Process -Id $PID).Path
+        $uiTestScript = Join-Path $PSScriptRoot 'ui-smoke-test.ps1'
+        $uiTestLog = Join-Path $repoRoot 'artifacts\qa\installer-ui-smoke.log'
+        $uiTestErrorLog = Join-Path $repoRoot 'artifacts\qa\installer-ui-smoke-error.log'
+        foreach ($uiLog in @($uiTestLog, $uiTestErrorLog)) {
+            if (Test-Path -LiteralPath $uiLog) { Remove-Item -LiteralPath $uiLog -Force }
         }
-        throw "Installed application failed its UI smoke test.`n$uiSummary"
+        $uiTestArguments = @('-NoProfile', '-File', "`"$uiTestScript`"",
+                             '-ExecutablePath', "`"$installedExecutable`"")
+        $uiTest = Start-Process -FilePath $powerShell -ArgumentList $uiTestArguments `
+            -PassThru -Wait -WindowStyle Hidden -RedirectStandardOutput $uiTestLog `
+            -RedirectStandardError $uiTestErrorLog
+        if ($uiTest.ExitCode -ne 0) {
+            $uiDetails = @($uiTestLog, $uiTestErrorLog) |
+                Where-Object { Test-Path -LiteralPath $_ } |
+                ForEach-Object { Get-Content -LiteralPath $_ -Raw } |
+                Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+            $uiSummary = if ($uiDetails) {
+                $uiDetails -join [Environment]::NewLine
+            } else {
+                'No UI diagnostic output was produced.'
+            }
+            throw "Installed application failed its UI smoke test.`n$uiSummary"
+        }
     }
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
@@ -154,4 +164,8 @@ try {
     }
 }
 
-Write-Output 'Elite Pen installer smoke test: install, launch, UI and uninstall passed'
+if ($SkipUi) {
+    Write-Output 'Elite Pen installer smoke test: install and uninstall passed (UI skipped)'
+} else {
+    Write-Output 'Elite Pen installer smoke test: install, launch, UI and uninstall passed'
+}

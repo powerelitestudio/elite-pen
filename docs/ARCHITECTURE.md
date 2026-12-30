@@ -341,6 +341,14 @@ y `koolertron_rgb.hpp` lo envía al macropad desde un hilo propio, con una lista
 comandos HID de información y luces. Un diario local permite restaurar las luces originales
 tras un cierre inesperado. Un fallo del dispositivo nunca interrumpe el dibujo.
 
+### Logo e icono de Windows — 2.22.1
+
+Los SVG maestros y el ICO viven en `design/brand/elite-pen/v1.0.0`. `build-brand-icon.ps1` los
+convierte con Microsoft Edge solo cuando cambia el dibujo; la compilación y CI copian el ICO ya
+guardado mediante `generate-assets.ps1`. Hay un dibujo compacto hasta 24 px y otro normal desde
+32 px. `load_app_icon` pide a Windows el tamaño de cada uso (ventana, barra de tareas, área de
+notificación) para que no se encoja el de 32 px.
+
 ### Perfil Koolertron y escritura de preferencias — 2.22.0
 
 `koolertron_profile.hpp` reúne las reglas sin ventanas ni archivos; `preferences_files.inl`, la
