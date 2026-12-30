@@ -384,6 +384,9 @@ struct Preferences {
     KoolertronProfile koolertron;
 };
 
+// Stable name of an action, as in settings.ini without its "Hotkey" prefix.
+[[nodiscard]] std::string_view hotkey_action_name(std::size_t action) noexcept;
+
 struct LoadReport {
     bool unreadable{};       // settings.ini exists but could not be read.
     bool migrated{};         // A map already in use became the Koolertron profile.

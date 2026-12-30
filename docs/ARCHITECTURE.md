@@ -349,6 +349,16 @@ guardado mediante `generate-assets.ps1`. Hay un dibujo compacto hasta 24 px y ot
 32 px. `load_app_icon` pide a Windows el tamaño de cada uso (ventana, barra de tareas, área de
 notificación) para que no se encoja el de 32 px.
 
+### Motor de tinta para otras aplicaciones
+
+`src/engine` compila `Elite Pen Engine.exe`, un proceso sin ventanas que comparte `core`, `board`,
+`board_recognition` y `preferences` con la aplicación. Es un ejecutable aparte porque las versiones
+anteriores ignoran los argumentos y abrirían la aplicación, y porque un fallo suyo no afecta a quien
+lo usa. `ink_vector.cpp` convierte los objetos en trazados con la misma geometría que `draw_drawable`;
+`stroke_curve` y las constantes de tinta de `core.hpp` son la fuente común. Una herramienta nueva no
+compila hasta declararla en `kInkTools` o contarla como ajena a la tinta. Solo lee: usa
+`PreferencesStore::load` y nunca `save`. Contrato y versiones en [ENGINE.md](ENGINE.md).
+
 ### Perfil Koolertron y escritura de preferencias — 2.22.0
 
 `koolertron_profile.hpp` reúne las reglas sin ventanas ni archivos; `preferences_files.inl`, la

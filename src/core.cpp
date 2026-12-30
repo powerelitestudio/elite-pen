@@ -177,6 +177,17 @@ CubicBezier curved_arrow_bezier(const Drawable& arrow) noexcept {
                                arrow.kind == Tool::CurvedArrowDown);
 }
 
+CubicBezier stroke_curve(std::span<const PointF> points, std::size_t index) noexcept {
+    const PointF p0 = points[index == 0 ? 0 : index - 1];
+    const PointF p1 = points[index];
+    const PointF p2 = points[index + 1];
+    const PointF p3 = points[std::min(index + 2, points.size() - 1)];
+    return {p1,
+            {p1.x + (p2.x - p0.x) / 6.0F, p1.y + (p2.y - p0.y) / 6.0F},
+            {p2.x - (p3.x - p1.x) / 6.0F, p2.y - (p3.y - p1.y) / 6.0F},
+            p2};
+}
+
 PointF cubic_bezier_point(const CubicBezier& curve, float t) noexcept {
     t = std::clamp(t, 0.0F, 1.0F);
     const float inverse = 1.0F - t;

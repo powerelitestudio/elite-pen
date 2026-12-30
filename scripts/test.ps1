@@ -29,4 +29,9 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 & (Join-Path $repoRoot "build\$($Configuration.ToLowerInvariant())\elite-pen-picker-tests.exe")
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+& (Join-Path $repoRoot "build\$($Configuration.ToLowerInvariant())\elite-pen-engine-tests.exe") `
+    (Join-Path $repoRoot "build\$($Configuration.ToLowerInvariant())\Elite Pen Engine.exe") `
+    (Join-Path $repoRoot 'tests\fixtures\engine-v1.jsonl')
 exit $LASTEXITCODE

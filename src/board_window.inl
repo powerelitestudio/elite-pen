@@ -1845,7 +1845,7 @@ void BoardWindow::move(PointF view, float pressure) {
                      ink.points.front().y + std::copysign(side, dy)};
             }
             ink.points.back() = p;
-        } else if (distance(ink.points.back(), world) * camera_.zoom >= .35F && ink.points.size() < 200000) {
+        } else if (distance(ink.points.back(), world) * camera_.zoom >= kBoardPointSpacing && ink.points.size() < 200000) {
             ink.points.push_back(world);
             if (!preview_->pressures.empty())
                 preview_->pressures.push_back(std::clamp(pressure, 0.0F, 1.0F));
@@ -2251,7 +2251,7 @@ void BoardWindow::draw_object(ID2D1DeviceContext *context, DrawableRenderResourc
         return;
     }
     if ((ink.kind == Tool::Pen || ink.kind == Tool::Highlighter) && !object.pressures.empty()) {
-        resources.brush->SetColor(d2d_color(ink.color, ink.kind == Tool::Highlighter ? .35F : 1));
+        resources.brush->SetColor(d2d_color(ink.color, ink.kind == Tool::Highlighter ? kPressureHighlighterOpacity : 1));
         if (ink.points.size() == 1) {
             const auto p = camera_.to_view(ink.points.front());
             const float radius =

@@ -27,6 +27,7 @@ INICIO
 Ejecuta "Elite Pen.exe". No necesita instalacion ni privilegios de administrador.
 La configuracion de esta edicion se guarda dentro de la carpeta "data", que se
 crea automaticamente junto al ejecutable.
+"Elite Pen Engine.exe" lo usan otras aplicaciones Elite; no hace falta abrirlo.
 
 CONTROLES PRINCIPALES
 ---------------------

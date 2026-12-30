@@ -1,5 +1,24 @@
 # Informe de calidad — Elite Pen 2.22.1
 
+## Motor de tinta — sin publicar
+
+Validación local: 2026-12-30 (America/Bogota).
+
+- `tests/engine_tests.cpp` arranca `Elite Pen Engine.exe` y habla con él: saludo, las 18
+  herramientas, presión, límites, peticiones dañadas, reconocimiento, ajustes, cierre y reposo.
+  Compara además 34 respuestas guardadas en `tests/fixtures/engine-v1.jsonl`.
+- Aplicación sin cambios de dibujo: 378 dibujos de `draw_drawable` (todas las herramientas, seis
+  grosores y tres escalas) dan los mismos píxeles antes y después de compartir la geometría.
+- `figures-smoke-test.ps1`: 213 comprobaciones aprobadas con el ejecutable anterior y con el nuevo,
+  y sus cuatro capturas son iguales byte a byte.
+- Cierre de Windows (8), bordes de la lente (80) y transparencia aprobados en copias aisladas. En la
+  última, esta sesión de Windows no permitió medir los píxeles de la paleta.
+- Núcleo, 431 comprobaciones de Board, preferencias, luces (264), cuentagotas (9) y rendimiento CPU
+  aprobados.
+- Trazos del motor frente a los de Elite Pen: coinciden salvo el suavizado de los bordes. La
+  excepción es el resaltador con presión, descrita en [ENGINE.md](ENGINE.md).
+- No se ejecutaron las pruebas que mueven el puntero o escriben, ni la del instalador.
+
 ## Logo e icono de Windows — 2.22.1
 
 Validación local: 2026-12-29 (America/Bogota).

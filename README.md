@@ -405,6 +405,12 @@ fábrica anteriores. Las combinaciones personalizadas se mantienen intactas;
 La especificacion funcional completa esta en
 [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md).
 
+## Motor de tinta para otras aplicaciones
+
+`Elite Pen Engine.exe` se instala junto al programa. Otras aplicaciones Elite lo arrancan sin
+ventanas para usar los mismos trazos, figuras, escritura a texto y ajustes. No hace falta abrirlo
+ni se queda en segundo plano. El contrato, con versión, está en [docs/ENGINE.md](docs/ENGINE.md).
+
 ## Privacidad y seguridad
 
 - No requiere cuenta, inicio de sesión ni servicio en segundo plano.

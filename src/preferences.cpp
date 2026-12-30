@@ -172,6 +172,11 @@ void write_focus_scene(std::ostream& stream, const std::string& prefix, const Fo
 
 }  // namespace
 
+std::string_view hotkey_action_name(std::size_t action) noexcept {
+    return action < kHotkeyKeys.size() ? std::string_view(kHotkeyKeys[action]).substr(6)
+                                       : std::string_view{};
+}
+
 PreferencesStore::PreferencesStore() {
     const auto executable = std::filesystem::path(executable_directory());
     portable_ = std::filesystem::exists(executable / L"portable.flag");

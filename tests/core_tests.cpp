@@ -21,6 +21,8 @@ void check(bool condition, std::string_view message) {
     }
 }
 
+bool nearly(float left, float right) { return std::abs(left - right) < 0.001F; }
+
 Drawable line(PointF a, PointF b) {
     Drawable result;
     result.kind = Tool::Line;
@@ -203,6 +205,14 @@ void test_hit_testing() {
     arrow.kind = Tool::Arrow;
     arrow.width = 4;
     arrow.points = {{10, 100}, {110, 100}};
+    const std::vector<PointF> hand{{0, 0}, {6, 12}, {18, 12}};
+    const auto opening = stroke_curve(hand, 0), closing = stroke_curve(hand, 1);
+    check(nearly(opening.start.x, 0) && nearly(opening.control1.x, 1) &&
+          nearly(opening.control1.y, 2) && nearly(opening.control2.x, 3) &&
+          nearly(opening.control2.y, 10) && nearly(opening.end.y, 12) &&
+          nearly(closing.start.x, 6) && nearly(closing.control1.x, 9) &&
+          nearly(closing.control2.x, 16) && nearly(closing.end.x, 18),
+          "a freehand stroke curves smoothly through its points");
     const auto arrow_head = arrow_head_points(arrow.points.front(), arrow.points.back(),
                                               arrow.width);
     const PointF arrow_head_midpoint{

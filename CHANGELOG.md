@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Sin publicar
+
+- Motor de tinta para otras aplicaciones Elite: `Elite Pen Engine.exe` se instala junto al programa y ofrece sus trazos, figuras, escritura a texto y ajustes con un contrato versionado. No abre ventanas, no usa la red ni escribe ajustes. Elite Pen se abre y dibuja igual. Contrato en [docs/ENGINE.md](docs/ENGINE.md).
+
 ## 2.22.1 — 2026-12-29
 
 - Nuevo logo: un lápiz que escribe la «e» de Elite en un solo trazo, en amarillo y con el estilo de Elite Pulse, Elite Slides y Elite Dictation. Sustituye a la paleta ilustrada en el programa, el instalador y el README.

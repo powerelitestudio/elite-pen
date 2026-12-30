@@ -1998,7 +1998,7 @@ void draw_symbol(ID2D1DeviceContext* context, ID2D1SolidColorBrush* brush,
     if (geometry.dot) {
         context->FillEllipse(D2D1::Ellipse(
             D2D1::Point2F(geometry.dot->x, geometry.dot->y),
-            width * 0.65F, width * 0.65F), brush);
+            width * kSymbolDotRadius, width * kSymbolDotRadius), brush);
     }
 }
 
@@ -2011,7 +2011,8 @@ void draw_drawable(GraphicsDevice& graphics, ID2D1DeviceContext* context,
     scale = std::max(scale, 0.001F);
     const float render_width = drawable.width * scale;
     const float render_reference_scale = drawable.reference_scale / scale;
-    const float alpha = drawable.kind == Tool::Highlighter ? 0.34F * opacity : opacity;
+    const float alpha = drawable.kind == Tool::Highlighter
+        ? kHighlighterOpacity * opacity : opacity;
     resources.brush->SetColor(d2d_color(drawable.color, alpha));
     ID2D1SolidColorBrush* brush = resources.brush.Get();
 
@@ -2140,16 +2141,9 @@ void draw_drawable(GraphicsDevice& graphics, ID2D1DeviceContext* context,
         (drawable.kind == Tool::Pen || drawable.kind == Tool::Highlighter);
     if (smooth) {
         for (std::size_t index = 0; index + 1 < drawable.points.size(); ++index) {
-            const PointF p0 = drawable.points[index == 0 ? 0 : index - 1];
-            const PointF p1 = drawable.points[index];
-            const PointF p2 = drawable.points[index + 1];
-            const PointF p3 = drawable.points[
-                std::min(index + 2, drawable.points.size() - 1)];
-            const PointF c1{p1.x + (p2.x - p0.x) / 6.0F,
-                            p1.y + (p2.y - p0.y) / 6.0F};
-            const PointF c2{p2.x - (p3.x - p1.x) / 6.0F,
-                            p2.y - (p3.y - p1.y) / 6.0F};
-            sink->AddBezier(D2D1::BezierSegment(local(c1), local(c2), local(p2)));
+            const auto curve = stroke_curve(drawable.points, index);
+            sink->AddBezier(D2D1::BezierSegment(
+                local(curve.control1), local(curve.control2), local(curve.end)));
         }
     } else {
         for (std::size_t index = 1; index < drawable.points.size(); ++index) {

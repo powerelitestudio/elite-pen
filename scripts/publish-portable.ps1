@@ -20,6 +20,10 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & (Join-Path $releaseDirectory 'preferences-qa\elite-pen-preferences-tests.exe')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & (Join-Path $releaseDirectory 'elite-pen-engine-tests.exe') `
+        (Join-Path $releaseDirectory 'Elite Pen Engine.exe') `
+        (Join-Path $repoRoot 'tests\fixtures\engine-v1.jsonl')
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 $resolvedRepo = [IO.Path]::GetFullPath($repoRoot).TrimEnd('\') + '\'
@@ -31,6 +35,7 @@ if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurs
 New-Item -ItemType Directory -Force -Path $staging | Out-Null
 
 Copy-Item -LiteralPath (Join-Path $releaseDirectory 'Elite Pen.exe') -Destination $staging
+Copy-Item -LiteralPath (Join-Path $releaseDirectory 'Elite Pen Engine.exe') -Destination $staging
 Copy-Item -LiteralPath (Join-Path $repoRoot 'packaging\README_PORTABLE.txt') `
     -Destination (Join-Path $staging 'LEEME.txt')
 Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') `

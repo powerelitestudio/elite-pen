@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <deque>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -152,6 +153,17 @@ struct CubicBezier {
     PointF control2{};
     PointF end{};
 };
+
+// Shared by the windows and the engine, so that both draw the same ink.
+inline constexpr float kHighlighterOpacity = 0.34F;
+inline constexpr float kPressureHighlighterOpacity = 0.35F;
+inline constexpr float kSymbolDotRadius = 0.65F;     // Of the width of the line.
+inline constexpr float kBoardPointSpacing = 0.35F;   // Pixels on screen.
+
+// A freehand stroke is a smooth curve through its points: this is the piece from
+// points[index] to points[index + 1].
+[[nodiscard]] CubicBezier stroke_curve(std::span<const PointF> points,
+                                       std::size_t index) noexcept;
 
 struct ArrowHead {
     PointF left{};

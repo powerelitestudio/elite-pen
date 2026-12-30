@@ -103,6 +103,37 @@ Invoke-Compiler ($common + @(
     '-ld3d11', '-ldxgi', '-lruntimeobject', '-lole32', '-luser32'
 ))
 
+Write-Host "Building the ink engine ($Configuration)..."
+$version = (Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION') -Raw).Trim()
+$generatedDirectory = Join-Path $repoRoot 'resources\generated'
+New-Item -ItemType Directory -Force -Path $generatedDirectory | Out-Null
+Set-Content -LiteralPath (Join-Path $generatedDirectory 'elite_pen_version.h') -Encoding ascii -Value @(
+    "#define ELITE_PEN_VERSION `"$version`"",
+    "#define ELITE_PEN_VERSION_NUMBERS $($version -replace '\.', ','),0"
+)
+$engineResource = Join-Path $objectDirectory 'elite_pen_engine_resource.o'
+& $resourceCompiler -I (Join-Path $repoRoot 'resources') `
+    (Join-Path $repoRoot 'resources\elite_pen_engine.rc') $engineResource
+if ($LASTEXITCODE -ne 0) { throw "Resource compiler failed with exit code $LASTEXITCODE." }
+Invoke-Compiler ($common + @(
+    '-I', $generatedDirectory,
+    (Join-Path $repoRoot 'src\engine\main.cpp'),
+    (Join-Path $repoRoot 'src\engine\ink_vector.cpp'),
+    (Join-Path $repoRoot 'src\core.cpp'),
+    (Join-Path $repoRoot 'src\board.cpp'),
+    (Join-Path $repoRoot 'src\board_recognition.cpp'),
+    (Join-Path $repoRoot 'src\preferences.cpp'),
+    $engineResource,
+    '-o', (Join-Path $outputDirectory 'Elite Pen Engine.exe'),
+    '-municode', '-mwindows', '-static', '-pthread', '-Wl,--gc-sections',
+    '-lshell32', '-lole32', '-loleaut32', '-luuid'
+))
+Invoke-Compiler ($common + @(
+    (Join-Path $repoRoot 'tests\engine_tests.cpp'),
+    '-o', (Join-Path $outputDirectory 'elite-pen-engine-tests.exe'),
+    '-municode', '-static', '-pthread'
+))
+
 if (-not $TestsOnly) {
     $applicationSources = Get-ChildItem -LiteralPath (Join-Path $repoRoot 'src') -Filter '*.cpp' |
         Where-Object { $_.Name -ne 'core.cpp' } |

@@ -89,6 +89,12 @@ try {
         (Get-FileHash -LiteralPath $packagedExecutable -Algorithm SHA256).Hash) {
         throw 'Installed Elite Pen.exe does not match the packaged one.'
     }
+    $installedEngine = Join-Path $target 'Elite Pen Engine.exe'
+    if (-not (Test-Path -LiteralPath $installedEngine) -or
+        (Get-FileHash -LiteralPath $installedEngine -Algorithm SHA256).Hash -ne
+        (Get-FileHash -LiteralPath (Join-Path $repoRoot 'dist\Elite Pen\Elite Pen Engine.exe') -Algorithm SHA256).Hash) {
+        throw 'Installed Elite Pen Engine.exe is missing or does not match the packaged one.'
+    }
     $installedDocuments = @{
         'LICENSE.txt' = Join-Path $repoRoot 'LICENSE'
         'NOTICE' = Join-Path $repoRoot 'NOTICE'
