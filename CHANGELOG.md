@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Sin publicar
+
+- Nuevo logo: un lápiz que escribe la «e» de Elite en un solo trazo, en amarillo y con el estilo de Elite Pulse, Elite Slides y Elite Dictation. Sustituye a la paleta ilustrada en el programa, el instalador y el README.
+- El icono de Windows pasa de un solo tamaño con 16 colores a nueve tamaños en color completo, con un dibujo más grueso hasta 24 px. La barra de tareas y el área de notificación piden el tamaño que les corresponde.
+
 ## 2.22.0 — 2026-12-29
 
 - Corregido: abrir Elite Pen cuando ya estaba abierto guardaba valores de fábrica sobre la configuración. Si Windows se apagaba después, se perdían atajos, colores personalizados y la posición de la paleta. La segunda copia ya no guarda nada.

@@ -2487,6 +2487,14 @@ void WorldDocumentRenderCache::reset() noexcept {
     capacity_exhausted_ = false;
 }
 
+// The icon carries simplified drawings for small sizes, so each use asks for its own
+// size instead of letting Windows shrink the 32 px one.
+[[nodiscard]] HICON load_app_icon(int width_metric, int height_metric) {
+    return static_cast<HICON>(LoadImageW(
+        GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), IMAGE_ICON,
+        GetSystemMetrics(width_metric), GetSystemMetrics(height_metric), LR_DEFAULTCOLOR));
+}
+
 bool WindowBase::create(const wchar_t* class_name, const wchar_t* title, DWORD ex_style,
                         DWORD style, const RECT& bounds, HWND parent) {
     WNDCLASSEXW existing{};
@@ -2498,8 +2506,10 @@ bool WindowBase::create(const wchar_t* class_name, const wchar_t* title, DWORD e
         window_class.lpfnWndProc = &WindowBase::window_proc;
         window_class.hInstance = GetModuleHandleW(nullptr);
         window_class.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-        window_class.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101));
-        window_class.hIconSm = window_class.hIcon;
+        static const HICON large_icon = load_app_icon(SM_CXICON, SM_CYICON);
+        static const HICON small_icon = load_app_icon(SM_CXSMICON, SM_CYSMICON);
+        window_class.hIcon = large_icon;
+        window_class.hIconSm = small_icon;
         window_class.lpszClassName = class_name;
         if (!RegisterClassExW(&window_class)) return false;
     }
@@ -3172,7 +3182,8 @@ void PaletteWindow::add_tray_icon() {
     tray_.uID = static_cast<UINT>(kTrayId);
     tray_.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     tray_.uCallbackMessage = kTrayMessage;
-    tray_.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101));
+    static const HICON tray_icon = load_app_icon(SM_CXSMICON, SM_CYSMICON);
+    tray_.hIcon = tray_icon;
     if (!tray_.hIcon) tray_.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
     lstrcpynW(tray_.szTip, L"Elite Pen", ARRAYSIZE(tray_.szTip));
     Shell_NotifyIconW(NIM_ADD, &tray_);

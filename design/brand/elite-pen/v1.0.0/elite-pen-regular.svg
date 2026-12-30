@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">Elite Pen · La e de Elite</title>
+<defs>
+  <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="40" y1="40" x2="216" y2="216"><stop stop-color="#FFC61A"/><stop offset="1" stop-color="#E38C00"/></linearGradient>
+</defs>
+<g fill="none" stroke="url(#ink)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+  <path id="pencil" d="M127 217L127.4 164.6L190.5 50.9Q197.2 38.7 209.5 45.5L228.7 56.2Q241 62.9 234.2 75.2L171.2 188.9Z"/>
+  <path id="letter-e" d="M18 169C64 167 98 138 91 104C84 74 44 80 39 128C34 184 71 219 127 217"/>
+</g>
+</svg>
