@@ -1,4 +1,21 @@
-# Informe de calidad — Elite Pen 2.23.0
+# Informe de calidad — Elite Pen 2.23.1
+
+## Lectura de números en el motor — 2.23.1
+
+Validación local: 2027-01-02 (America/Bogota), con el reconocedor en español de Windows.
+
+- Prueba del motor: 155 comprobaciones aprobadas. Incluye diez números escritos a mano de
+  `tests/fixtures/engine-numbers.jsonl` y que esperar un número no influya en la petición siguiente.
+- Catorce formas intermedias entre 5 y S: 4 se leían como 5 y ahora las 14. Dieciséis números, dos
+  veces cada uno con temblor: de 30 aciertos a 32 de 32. Son trazos generados, no letra de personas.
+- Sin `expect`, 128 escritos dan el mismo texto que el motor de 2.23.0.
+- Cada lectura, con el reconocedor ya abierto: de unos 450 ms a unos 8 ms. Tras 2.422 lecturas
+  seguidas, la memoria se mantiene en 68 MB.
+- Peticiones dañadas al azar: 2,7 millones de dibujo y 107.000 de lectura, todas con respuesta válida.
+- Núcleo, Board (431), preferencias, luces (264), cuentagotas (9), rendimiento CPU, figuras (213) y
+  cierre (8) aprobados. Instalador de 2.23.1 aprobado con `installer-smoke-test.ps1 -SkipUi`.
+- La conversión a texto de Board usa el mismo código y su prueba directa pasa. No se repitieron las
+  pruebas que mueven el puntero.
 
 ## Motor de tinta — 2.23.0
 

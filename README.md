@@ -10,14 +10,15 @@ pantalla para Windows, desarrollada por [Power Elite Studio](https://powerelite.
 Permite explicar sobre cualquier aplicación sin convertir la presentación en una
 sucesión de ventanas y menús.
 
-> **Estado:** acceso anticipado. La versión 2.23.0 ofrece la tinta de Elite Pen a otras aplicaciones
-> Elite mediante un motor sin ventanas; el programa se abre y dibuja igual. Desde 2.22.0,
-> abrir el programa dos veces ya no borra preferencias y hay soporte optativo para el
-> macropad Koolertron HCY-K016: atajos con perfil propio, luces que siguen el color de la
-> tinta y perillas de grosor y color. Incluye la pizarra editable Whiteboard / Blackboard con
-> lienzo navegable, presión del lápiz, imágenes y recuperación local; 16 figuras y símbolos,
-> con acceso directo a las más usadas; Zoom de enfoque, emojis, cuentagotas, colores
-> personalizados y respaldo de preferencias en JSON.
+> **Estado:** acceso anticipado. Desde 2.23.0 ofrece la tinta de Elite Pen a otras
+> aplicaciones Elite mediante un motor sin ventanas, que en 2.23.1 lee mejor los números;
+> el programa se abre y dibuja igual. Desde 2.22.0, abrir el programa dos veces ya no
+> borra preferencias y hay soporte optativo para el macropad Koolertron HCY-K016: atajos
+> con perfil propio, luces que siguen el color de la tinta y perillas de grosor y color.
+> Incluye la pizarra editable Whiteboard / Blackboard con lienzo navegable, presión del
+> lápiz, imágenes y recuperación local; 16 figuras y símbolos, con acceso directo a las
+> más usadas; Zoom de enfoque, emojis, cuentagotas, colores personalizados y respaldo de
+> preferencias en JSON.
 
 Ofrece dos presentaciones del mismo motor: `Paleta`, inspirada en una paleta de
 pintor, y `Lineal`, una barra vertical ultracompacta. `Paleta` es el modo
@@ -204,14 +205,14 @@ La compatibilidad de grabación mantiene la ruta DWM existente cuando OBS está 
 Los paquetes oficiales listos para usar se publican en
 [GitHub Releases](https://github.com/powerelitestudio/elite-pen/releases):
 
-La distribución publicada es 2.23.0. Conserva todas tus preferencias, atajos y pizarras de
+La distribución publicada es 2.23.1. Conserva todas tus preferencias, atajos y pizarras de
 las versiones anteriores. Las novedades están en el [historial de cambios](CHANGELOG.md).
 
-- [Descargar portable 2.23.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.23.0/Elite.Pen.Portable.2.23.0.zip):
+- [Descargar portable 2.23.1](https://github.com/powerelitestudio/elite-pen/releases/download/v2.23.1/Elite.Pen.Portable.2.23.1.zip):
   descomprime la carpeta y ejecuta `Elite Pen.exe`.
-- [Descargar instalador 2.23.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.23.0/Elite.Pen.Setup.2.23.0.exe):
+- [Descargar instalador 2.23.1](https://github.com/powerelitestudio/elite-pen/releases/download/v2.23.1/Elite.Pen.Setup.2.23.1.exe):
   instala por usuario, sin privilegios de administrador.
-- [Hashes SHA-256 de 2.23.0](https://github.com/powerelitestudio/elite-pen/releases/download/v2.23.0/SHA256SUMS.txt).
+- [Hashes SHA-256 de 2.23.1](https://github.com/powerelitestudio/elite-pen/releases/download/v2.23.1/SHA256SUMS.txt).
 
 Windows puede mostrar una advertencia de SmartScreen mientras los binarios no estén
 firmados digitalmente. Verifica siempre que la descarga provenga del repositorio

@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## 2.23.1 — 2027-01-02
+
+- Motor de tinta, contrato 1.1: al leer escritura, otra aplicación puede avisar de que espera un número (`"expect":"number"`) y recibe hasta seis lecturas posibles. Un 5 que parecía S o un 0 que parecía O se leen como cifras. Las peticiones del contrato 1.0 siguen igual.
+- El motor conserva abierto el lector de Windows: cada lectura después de la primera pasa de medio segundo a unos milisegundos.
+
 ## 2.23.0 — 2026-12-30
 
 - Motor de tinta para otras aplicaciones Elite: `Elite Pen Engine.exe` se instala junto al programa y ofrece sus trazos, figuras, escritura a texto y ajustes con un contrato versionado. No abre ventanas, no usa la red ni escribe ajustes. Elite Pen se abre y dibuja igual. Contrato en [docs/ENGINE.md](docs/ENGINE.md).

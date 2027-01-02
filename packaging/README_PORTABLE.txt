@@ -1,6 +1,8 @@
-ELITE PEN 2.23.0 — EDICION PORTABLE
+ELITE PEN 2.23.1 — EDICION PORTABLE
 
-NUEVO 2.23.0: incluye "Elite Pen Engine.exe", que presta la tinta de Elite Pen a otras
+NUEVO 2.23.1: el motor para otras aplicaciones Elite lee mejor los numeros escritos a mano.
+
+DESDE 2.23.0: incluye "Elite Pen Engine.exe", que presta la tinta de Elite Pen a otras
 aplicaciones Elite. El programa se abre y dibuja igual que antes.
 
 DESDE 2.22.1: logo e icono nuevos, con el estilo de la familia Elite.
@@ -196,7 +198,7 @@ Configuracion.
 
 SOPORTE
 -------
-Producto de Power Elite Studio. Version 2.23.0.
+Producto de Power Elite Studio. Version 2.23.1.
 Sitio oficial: https://powerelite.studio/
 Codigo fuente: https://github.com/powerelitestudio/elite-pen
 

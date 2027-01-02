@@ -1,4 +1,4 @@
-# Motor de tinta: contrato 1.0
+# Motor de tinta: contrato 1.1
 
 `Elite Pen Engine.exe` ofrece la tinta de Elite Pen a otras aplicaciones de la familia. Recibe puntos y devuelve trazos y figuras vectoriales, pasa escritura a texto y lee los ajustes. No abre ventanas, no usa la red y no escribe archivos. Se incluye desde Elite Pen 2.23.0.
 
@@ -29,7 +29,7 @@ La edición portable también trae el motor, pero no deja rastro en el registro:
 Es la primera línea y no hay que pedirla:
 
 ```json
-{"engine":"elite-pen","contract":[1,0],"app":"2.23.0","ops":["draw","recognize","settings"],"tools":[{"id":"Pen","label":"Lápiz","input":"points"},{"id":"Line","label":"Línea","input":"box"}],"limits":{"line":16777216,"items":2000,"points":200000,"recognize":100000}}
+{"engine":"elite-pen","contract":[1,1],"app":"2.23.1","ops":["draw","recognize","settings"],"tools":[{"id":"Pen","label":"Lápiz","input":"points"},{"id":"Line","label":"Línea","input":"box"}],"limits":{"line":16777216,"items":2000,"points":200000,"recognize":100000}}
 ```
 
 `tools` trae todas las herramientas de esa versión: una figura nueva aparece ahí sin cambiar el contrato. `id` coincide con el nombre de la acción en `settings.keys`. `limits` indica bytes por línea, elementos y puntos por petición de `draw`, y puntos por petición de `recognize`.
@@ -69,10 +69,17 @@ Hay una diferencia con la pizarra. Allí, un resaltador con presión superpone s
 
 ```json
 {"id":2,"op":"recognize","strokes":[[10,10,10,60],[40,10,40,60],[10,35,40,35]]}
-{"id":2,"ok":true,"text":"H","recognizer":"Reconocimiento de escritura a mano en español de Microsoft"}
+{"id":2,"ok":true,"text":"H","recognizer":"Reconocimiento de escritura a mano en español de Microsoft","alternates":["H","Hl","Ha","He","H.","Ho"]}
 ```
 
-Cada trazo lleva `x, y` de cada punto. El reconocimiento es local, con Windows Ink y el idioma de Windows. La primera petición carga el reconocedor y puede tardar varios segundos; con `"strokes":[]` se carga por adelantado. Sin reconocedor instalado responde `unavailable`.
+Cada trazo lleva `x, y` de cada punto. El reconocimiento es local, con Windows Ink y el idioma de Windows. La primera petición carga el reconocedor y puede tardar varios segundos; con `"strokes":[]` se carga por adelantado. Después queda abierto y cada lectura tarda unos milisegundos. Sin reconocedor instalado responde `unavailable`.
+
+Desde el contrato 1.1:
+
+- `alternates` trae hasta seis lecturas de todo lo escrito, sin repetir y de más a menos probable. La primera es siempre `text`. Si Windows no da otras, solo trae `text`; si no hay texto, va vacía.
+- `"expect":"number"` en la petición da preferencia a los números, con sus signos: `2,1`, `1.250,50`, `-4`, `12%`, `$ 300`. No obliga: una palabra se sigue leyendo como palabra. Una sola letra se lee como cifra si Windows encuentra alguna que encaje (un 5 que parecía S, un 0 que parecía O), y la letra queda como segunda lectura.
+- El texto llega como lo da Windows, a veces con espacios (`- 27,5`). Convertirlo en número es cosa del cliente.
+- Otro valor de `expect`, o un reconocedor sin esa ayuda, lee como siempre y no da error. Un motor 1.0 también ignora `expect`: el cliente mira `contract` en el saludo para saber si cuenta con ello.
 
 ## `settings`
 
@@ -109,7 +116,12 @@ Cada trazo lleva `x, y` de cada punto. El reconocimiento es local, con Windows I
 - **Mayor** (2.0): cambia o quita algo. El motor seguirá aceptando la mayor anterior durante al menos dos versiones publicadas de Elite Pen.
 - Una mejora del dibujo no cambia el contrato; se distingue por `app`.
 
-`tests/fixtures/engine-v1.jsonl` guarda peticiones y respuestas del contrato 1. Si una de esas respuestas cambia, la prueba falla. Solo cuando el cambio de dibujo es intencional se regeneran:
+| Contrato | Elite Pen | Añade |
+|---|---|---|
+| 1.0 | 2.23.0 | `draw`, `recognize` y `settings` |
+| 1.1 | 2.23.1 | `expect` y `alternates` en `recognize` |
+
+`tests/fixtures/engine-numbers.jsonl` guarda números escritos a mano y lo que dicen; se exige acertarlos con el reconocedor en español. `tests/fixtures/engine-v1.jsonl` guarda peticiones y respuestas del contrato 1. Si una de esas respuestas cambia, la prueba falla. Solo cuando el cambio de dibujo es intencional se regeneran:
 
 ```powershell
 & '.\build\release\elite-pen-engine-tests.exe' '.\build\release\Elite Pen Engine.exe' '.\tests\fixtures\engine-v1.jsonl' --write

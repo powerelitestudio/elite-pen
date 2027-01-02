@@ -21,11 +21,12 @@ namespace {
 using namespace elite_pen;
 using namespace elite_pen::win;
 
-constexpr int kContractMajor = 1, kContractMinor = 0;
+constexpr int kContractMajor = 1, kContractMinor = 1;
 constexpr std::size_t kLineLimit = 16U * 1024U * 1024U;
 constexpr std::size_t kItemLimit = 2000;
 constexpr std::size_t kPointLimit = 200000;       // Of a whole request.
 constexpr std::size_t kRecognitionLimit = 100000; // The same as the recogniser.
+constexpr int kReadingLimit = 6;
 constexpr float kCoordinateLimit = 1000000;
 
 // Nothing has to be saved, and the recogniser of Windows may be busy in its thread.
@@ -214,9 +215,9 @@ using Strokes = std::vector<std::vector<PointF>>;
 // and never delays the ink.
 class Recognition {
   public:
-    void add(std::string id, Strokes strokes) {
+    void add(std::string id, Strokes strokes, bool number) {
         const std::lock_guard lock(mutex_);
-        waiting_.push_back({std::move(id), std::move(strokes)});
+        waiting_.push_back({std::move(id), std::move(strokes), number});
         if (!started_)
             std::thread([this] { work(); }).detach();
         started_ = true;
@@ -235,10 +236,11 @@ class Recognition {
     struct Job {
         std::string id;
         Strokes strokes;
+        bool number{};
     };
     void work() {
-        // Keeps the recogniser of Windows loaded between requests.
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        InkReader reader; // Stays open between requests.
         std::unique_lock lock(mutex_);
         for (;;) {
             changed_.wait(lock, [this] { return !waiting_.empty(); });
@@ -246,11 +248,15 @@ class Recognition {
             waiting_.pop_front();
             working_ = true;
             lock.unlock();
-            const auto found = recognize_board_ink(job.strokes);
+            const auto found = reader.read(job.strokes, {job.number, kReadingLimit});
             const auto message = utf8(found.error);
+            std::string alternates;
+            for (const auto &reading : found.alternates)
+                alternates += (alternates.empty() ? "" : ",") + json::quoted(utf8(reading));
             send(found.error.empty()
                      ? answer(job.id, ",\"text\":" + json::quoted(utf8(found.text)) + ",\"recognizer\":" +
-                                          json::quoted(utf8(found.recognizer)))
+                                          json::quoted(utf8(found.recognizer)) + ",\"alternates\":[" +
+                                          alternates + ']')
                      : refuse(job.id, {"unavailable", message.c_str()}));
             lock.lock();
             working_ = false;
@@ -264,7 +270,8 @@ class Recognition {
 };
 
 // Empty when it was handed to the thread.
-std::string recognize(std::string_view id, std::string_view strokes_raw, Recognition &recognition) {
+std::string recognize(std::string_view id, std::string_view strokes_raw, std::string_view expect,
+                      Recognition &recognition) {
     Strokes strokes;
     std::size_t left = kRecognitionLimit;
     bool large = false;
@@ -289,7 +296,8 @@ std::string recognize(std::string_view id, std::string_view strokes_raw, Recogni
         return refuse(id, {"too_large", "Convierte fragmentos de escritura más pequeños."});
     if (!good)
         return refuse(id, {"bad_request", "«strokes» es una lista de trazos con x e y por cada punto."});
-    recognition.add(std::string(id), std::move(strokes));
+    // Another word is from a later contract: it reads as usual, like an engine that ignores it.
+    recognition.add(std::string(id), std::move(strokes), json::as_text(expect) == "number");
     return {};
 }
 
@@ -342,7 +350,7 @@ bool valid_id(std::string_view raw) {
 }
 
 std::string respond(std::string_view line, Recognition &recognition) {
-    std::string_view id = "null", op_raw, items, strokes;
+    std::string_view id = "null", op_raw, items, strokes, expect;
     bool known = false;
     json::Reader reader(line);
     const bool good = reader.object([&](std::string_view key, std::string_view value) {
@@ -352,6 +360,7 @@ std::string respond(std::string_view line, Recognition &recognition) {
         } else if (key == "op") op_raw = value;
         else if (key == "items") items = value;
         else if (key == "strokes") strokes = value;
+        else if (key == "expect") expect = value;
         return true;
     }) && reader.finished();
     if (!good)
@@ -363,7 +372,7 @@ std::string respond(std::string_view line, Recognition &recognition) {
         if (op == "draw")
             return draw(id, items);
         if (op == "recognize")
-            return recognize(id, strokes, recognition);
+            return recognize(id, strokes, expect, recognition);
         if (op == "settings")
             return settings(id);
     } catch (...) {

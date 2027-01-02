@@ -359,6 +359,9 @@ lo usa. `ink_vector.cpp` convierte los objetos en trazados con la misma geometr�
 compila hasta declararla en `kInkTools` o contarla como ajena a la tinta. Solo lee: usa
 `PreferencesStore::load` y nunca `save`. Contrato y versiones en [ENGINE.md](ENGINE.md).
 
+`InkReader` conserva abierto el reconocedor de Windows en el hilo de lectura del motor: elegirlo cuesta
+medio segundo y leer, unos milisegundos. `recognize_board_ink`, que usa Board, abre uno por conversión.
+
 ### Perfil Koolertron y escritura de preferencias — 2.22.0
 
 `koolertron_profile.hpp` reúne las reglas sin ventanas ni archivos; `preferences_files.inl`, la

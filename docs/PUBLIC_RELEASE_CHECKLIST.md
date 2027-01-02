@@ -1,5 +1,8 @@
 # Publicación abierta de Elite Pen
 
+Desarrollo 2.23.1 (2 de enero de 2027): el motor de tinta lee mejor los números y devuelve
+otras lecturas (contrato 1.1).
+
 Desarrollo 2.23.0 (30 de diciembre de 2026): motor de tinta para otras aplicaciones Elite,
 con contrato versionado. El programa no cambia para quien lo usa.
 
@@ -19,14 +22,14 @@ Octágono y Flecha curva cóncava hacia abajo. Reúne además lo añadido desde 
 pizarra editable, Zoom de enfoque, emojis, colores personalizados y cuentagotas.
 Las versiones 2.11.0 a 2.19.1 se integraron en el código sin Release propia.
 
-Última actualización: 30 de diciembre de 2026. Elite Pen se mantiene en el repositorio
-público <https://github.com/powerelitestudio/elite-pen>. La versión 2.23.0 continúa
+Última actualización: 2 de enero de 2027. Elite Pen se mantiene en el repositorio
+público <https://github.com/powerelitestudio/elite-pen>. La versión 2.23.1 continúa
 el modelo íntegramente abierto bajo Apache License 2.0 inaugurado por 2.7.1; la
 licencia source-available de 2.7.0 solo conserva valor histórico para aquel tag y
 sus paquetes.
 
 Sus notas, portable, instalador y manifiesto de integridad se reúnen en
-[Release v2.23.0](https://github.com/powerelitestudio/elite-pen/releases/tag/v2.23.0).
+[Release v2.23.1](https://github.com/powerelitestudio/elite-pen/releases/tag/v2.23.1).
 La cobertura y sus límites están documentados en [QA_REPORT.md](QA_REPORT.md).
 
 ## Repositorio y gobierno

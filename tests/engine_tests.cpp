@@ -2,6 +2,7 @@
 // elite-pen-engine-tests.exe <engine> <fixtures> [--write]
 #include <windows.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -159,10 +160,52 @@ void fixtures(const fs::path &program, const fs::path &path, bool rewrite) {
     if (rewrite) write(path, output);
 }
 
+// The text between the quotes of a field, when the answer has it.
+std::string field(const std::string &answer, const std::string &name) {
+    const auto start = answer.find('"' + name + "\":\"");
+    if (start == std::string::npos) return {};
+    const auto from = start + name.size() + 4;
+    return answer.substr(from, answer.find('"', from) - from);
+}
+
+// Handwritten numbers and what they say. Only the Spanish recogniser is known to read them all.
+void numbers(const fs::path &program, const fs::path &path) {
+    Engine engine(program, L"--contract 1");
+    engine.line();
+    const std::string letters = "\"op\":\"recognize\",\"strokes\":[[10,10,10,60],[40,10,40,60],[10,35,40,35],[60,10,60,60],[90,10,90,60,120,60]]";
+    const auto usual = engine.ask("{\"id\":1," + letters + '}', 60);
+    if (!has(usual, "\"ok\":true")) return check(has(usual, "\"unavailable\""), "handwriting is not available: " + usual);
+    check(has(usual, "{\"id\":1,\"ok\":true,\"text\":\"" + field(usual, "text") + "\",\"recognizer\":\""), "keeps the answer of contract 1.0: " + usual);
+    check(has(usual, ",\"alternates\":[\"" + field(usual, "text") + '"'), "the first reading is the text: " + usual);
+    const auto list = usual.substr(usual.find("\"alternates\":") + 13);
+    check(std::count(list.begin(), list.end(), '"') <= 12, "gives six readings at most: " + usual);
+    check(engine.ask("{\"id\":1,\"op\":\"recognize\",\"strokes\":[],\"expect\":\"number\"}").ends_with("\"text\":\"\",\"recognizer\":\"" + field(usual, "recognizer") + "\",\"alternates\":[]}"), "nothing written has no readings");
+    for (const char *other : {"\"fecha\"", "7", "null", "[\"number\"]"})
+        check(engine.ask("{\"id\":1,\"expect\":" + std::string(other) + ',' + letters + '}') == usual, std::string("reads as usual when it expects ") + other);
+
+    const bool spanish = has(field(usual, "recognizer"), "español");
+    std::istringstream lines(read(path));
+    std::string request, expected;
+    int count = 0;
+    while (std::getline(lines, request) && std::getline(lines, expected)) {
+        if (!expected.empty() && expected.back() == '\r') expected.pop_back();
+        ++count;
+        const auto got = engine.ask(request);
+        auto text = field(got, "text");
+        check(has(got, "\"alternates\":[\"" + text + '"'), "the first reading is the number: " + got);
+        std::erase(text, ' ');
+        std::erase(expected, ' ');
+        check(!spanish || text == expected, "reads " + expected + ": " + got);
+        // What one request expects never stays for the next one.
+        check(engine.ask("{\"id\":1," + letters + '}') == usual, "reads letters as before after " + expected);
+    }
+    check(count == 10, "the handwritten numbers are present");
+}
+
 void conversation(const fs::path &program) {
     Engine engine(program, L"--contract 1");
     const auto hello = engine.line().value_or("");
-    check(hello.starts_with("{\"engine\":\"elite-pen\",\"contract\":[1,0],\"app\":\""), "greets first with contract and version: " + hello);
+    check(hello.starts_with("{\"engine\":\"elite-pen\",\"contract\":[1,1],\"app\":\""), "greets first with contract and version: " + hello);
     for (const char *tool : {"Pen", "Highlighter", "Line", "Arrow", "CurvedArrow", "CurvedArrowDown", "Rectangle", "Square", "Ellipse",
                              "Triangle", "Pentagon", "Hexagon", "Heptagon", "Octagon", "Cross", "Checkmark", "Warning", "Prohibition"}) {
         const std::string name = std::string("\"id\":\"") + tool + '"';
@@ -242,7 +285,7 @@ void lifetime(const fs::path &program) {
     {
         Engine engine(program, L"--contract 2");
         const auto line = engine.line().value_or("");
-        check(has(line, "\"code\":\"contract\"") && has(line, "\"contract\":[1,0]"), "explains which contract it offers");
+        check(has(line, "\"code\":\"contract\"") && has(line, "\"contract\":[1,1]"), "explains which contract it offers");
         check(engine.exit_code(5000) == 3, "ends with code 3 without that contract");
     }
     {
@@ -312,6 +355,7 @@ int wmain(int count, wchar_t **arguments) {
     fixtures(program, examples, rewrite);
     if (!rewrite) {
         conversation(program);
+        numbers(program, examples.parent_path() / "engine-numbers.jsonl");
         lifetime(program);
         settings(program);
     }

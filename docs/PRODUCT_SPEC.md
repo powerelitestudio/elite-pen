@@ -1,6 +1,6 @@
-# Elite Pen 2.23.0 — contrato de producto
+# Elite Pen 2.23.1 — contrato de producto
 
-Estado: versión 2.23.0 implementada como software de código abierto bajo Apache
+Estado: versión 2.23.1 implementada como software de código abierto bajo Apache
 License 2.0.
 
 ## 0. Pizarra editable
