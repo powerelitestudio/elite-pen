@@ -6,8 +6,8 @@ Validación local: 2027-01-02 (America/Bogota), con el reconocedor en español d
 
 - Prueba del motor: 155 comprobaciones aprobadas. Incluye diez números escritos a mano de
   `tests/fixtures/engine-numbers.jsonl` y que esperar un número no influya en la petición siguiente.
-- Catorce formas intermedias entre 5 y S: 4 se leían como 5 y ahora las 14. Dieciséis números, dos
-  veces cada uno con temblor: de 30 aciertos a 32 de 32. Son trazos generados, no letra de personas.
+- Catorce formas intermedias entre 5 y S: 4 se leían como 5 y ahora las 14. Dieciséis números, doce
+  veces cada uno con temblor: de 179 aciertos a 192 de 192. Son trazos generados, no letra de personas.
 - Sin `expect`, 128 escritos dan el mismo texto que el motor de 2.23.0.
 - Cada lectura, con el reconocedor ya abierto: de unos 450 ms a unos 8 ms. Tras 2.422 lecturas
   seguidas, la memoria se mantiene en 68 MB.
